@@ -1,0 +1,15 @@
+import { loadEnvConfig } from "@next/env";
+import { defineConfig } from "prisma/config";
+
+loadEnvConfig(process.cwd(), process.env.NODE_ENV !== "production");
+
+export default defineConfig({
+  schema: "prisma/schema.prisma",
+  migrations: {
+    path: "prisma/migrations",
+  },
+  datasource: {
+    url: process.env.DATABASE_DIRECT_URL || process.env.DATABASE_URL,
+    shadowDatabaseUrl: process.env.SHADOW_DATABASE_URL || undefined,
+  },
+});
