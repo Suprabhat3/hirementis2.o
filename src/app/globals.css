@@ -1,26 +1,302 @@
 @import "tailwindcss";
 
+/*
+ * Sage Clay design tokens. Names and values mirror docs/DESIGN.md; change them
+ * there first. Components use these through the Tailwind theme below or the
+ * shared material classes in @layer components; never hard-code hex values.
+ */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --ground: #e4ece6;
+  --raised: #edf3ee;
+  --sunken: #dce6df;
+  --paper: #ffffff;
+  --paper-tint: #f6f9f7;
+  --ink: #11241d;
+  --ink-2: #3e534a;
+  --ink-3: #52665e;
+  --pine: #0e6b56;
+  --pine-ink: #0b4a3b;
+  --pine-deep: #12392f;
+  --pine-key: #1d4d40;
+  --stage: #0e2c24;
+  --mint: #9fe6c8;
+  --mint-wash: #d3ece0;
+  --on-pine-muted: #d4f3e6;
+  --on-dark: #eaf3ee;
+  --on-dark-muted: #b6cbc2;
+  --amber: #f6c77f;
+  --amber-wash: #fbe9cf;
+  --amber-ink: #6b3606;
+  --copper: #b4600f;
+  --copper-wash: #f7e3cf;
+  --copper-ink: #8a4708;
+  --coral: #b3412e;
+  --line: #c9d6ce;
+  --line-strong: #7c9188;
+
+  /* One light source: highlight top-left, shadow bottom-right. */
+  --clay-1: 6px 6px 14px rgb(74 104 90 / 0.22), -6px -6px 14px rgb(255 255 255 / 0.9),
+    inset 1px 1px 2px rgb(255 255 255 / 0.8);
+  --clay-1-hover: 9px 9px 18px rgb(74 104 90 / 0.26), -7px -7px 16px rgb(255 255 255 / 0.95),
+    inset 1px 1px 2px rgb(255 255 255 / 0.8);
+  --clay-2: 14px 14px 32px rgb(74 104 90 / 0.25), -12px -12px 28px rgb(255 255 255 / 0.9),
+    inset 2px 2px 4px rgb(255 255 255 / 0.8), inset -4px -4px 8px rgb(74 104 90 / 0.08);
+  --clay-press: inset 6px 6px 12px rgb(74 104 90 / 0.18), inset -6px -6px 12px rgb(255 255 255 / 0.85);
+  --clay-pine: 10px 10px 22px rgb(14 107 86 / 0.35), -8px -8px 18px rgb(255 255 255 / 0.9),
+    inset 3px 3px 6px rgb(255 255 255 / 0.3), inset -5px -5px 10px rgb(0 0 0 / 0.2);
+  --clay-pine-hover: 13px 13px 26px rgb(14 107 86 / 0.4), -8px -8px 18px rgb(255 255 255 / 0.95),
+    inset 3px 3px 6px rgb(255 255 255 / 0.3), inset -5px -5px 10px rgb(0 0 0 / 0.2);
+  --clay-pine-press: inset 5px 5px 10px rgb(0 0 0 / 0.3), inset -3px -3px 8px rgb(255 255 255 / 0.15);
+  --clay-dark: 14px 14px 30px rgb(17 36 29 / 0.35), inset 3px 3px 6px rgb(255 255 255 / 0.12),
+    inset -6px -6px 12px rgb(0 0 0 / 0.25);
+  --clay-dark-key: inset 2px 2px 4px rgb(255 255 255 / 0.12), inset -3px -3px 6px rgb(0 0 0 / 0.3);
+  --paper-shadow: 0 1px 0 rgb(17 36 29 / 0.04), 0 18px 40px -18px rgb(17 36 29 / 0.28);
+
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-ground: var(--ground);
+  --color-raised: var(--raised);
+  --color-sunken: var(--sunken);
+  --color-paper: var(--paper);
+  --color-paper-tint: var(--paper-tint);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-pine: var(--pine);
+  --color-pine-ink: var(--pine-ink);
+  --color-pine-deep: var(--pine-deep);
+  --color-pine-key: var(--pine-key);
+  --color-stage: var(--stage);
+  --color-mint: var(--mint);
+  --color-mint-wash: var(--mint-wash);
+  --color-on-pine-muted: var(--on-pine-muted);
+  --color-on-dark: var(--on-dark);
+  --color-on-dark-muted: var(--on-dark-muted);
+  --color-amber: var(--amber);
+  --color-amber-wash: var(--amber-wash);
+  --color-amber-ink: var(--amber-ink);
+  --color-copper: var(--copper);
+  --color-copper-wash: var(--copper-wash);
+  --color-copper-ink: var(--copper-ink);
+  --color-coral: var(--coral);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+
+  --font-display: var(--f-display), system-ui, sans-serif;
+  --font-sans: var(--f-body), system-ui, sans-serif;
+
+  --shadow-clay-1: var(--clay-1);
+  --shadow-clay-1-hover: var(--clay-1-hover);
+  --shadow-clay-2: var(--clay-2);
+  --shadow-clay-press: var(--clay-press);
+  --shadow-clay-pine: var(--clay-pine);
+  --shadow-clay-dark: var(--clay-dark);
+  --shadow-paper: var(--paper-shadow);
+
+  --radius-chip: 12px;
+  --radius-well: 16px;
+  --radius-paper: 16px;
+  --radius-tile: 24px;
+  --radius-card: 32px;
+  --radius-stone: 40px;
+  --radius-section: 44px;
+
+  --ease-clay: var(--ease-out);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  html {
+    background: var(--ground);
+    color: var(--ink);
+    /* Browser surfaces carry the palette too. */
+    caret-color: var(--pine);
+    accent-color: var(--pine);
+    scrollbar-color: var(--line-strong) transparent;
+    scrollbar-width: thin;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    background: var(--ground);
+    font-family: var(--f-body), system-ui, sans-serif;
+    font-size: 1rem;
+    line-height: 1.6;
+    overflow-x: clip;
+  }
+
+  ::selection {
+    background: var(--mint-wash);
+    color: var(--pine-ink);
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--f-display), system-ui, sans-serif;
+    text-wrap: balance;
+  }
+
+  a {
+    text-underline-offset: 3px;
+    text-decoration-thickness: 1.5px;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--pine);
+    outline-offset: 3px;
+  }
+
+  .on-dark :focus-visible {
+    outline-color: var(--mint);
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* Shared materials. Each class is one material from DESIGN.md. */
+@layer components {
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    border: 0;
+    border-radius: 999px;
+    font-family: var(--f-body), system-ui, sans-serif;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+    transition: box-shadow 160ms ease-out, translate 160ms ease-out;
+  }
+
+  .btn:disabled,
+  .btn[aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+
+  /* Pine clay: the one next step. One per view. */
+  .btn-pine {
+    min-height: 56px;
+    padding: 0 28px;
+    font-size: 17px;
+    background: var(--pine);
+    color: var(--paper);
+    box-shadow: var(--clay-pine);
+  }
+
+  .btn-pine:hover:not(:disabled) {
+    box-shadow: var(--clay-pine-hover);
+  }
+
+  .btn-pine:active:not(:disabled) {
+    box-shadow: var(--clay-pine-press);
+    transition-duration: 120ms;
+  }
+
+  /* A pending pine button stays pine but is pressed in. */
+  .btn-pine[aria-busy="true"] {
+    box-shadow: var(--clay-pine-press);
+    color: var(--on-pine-muted);
+  }
+
+  /* Raised clay: secondary actions. */
+  .btn-clay {
+    min-height: 48px;
+    padding: 0 22px;
+    font-size: 15px;
+    background: var(--raised);
+    color: var(--ink);
+    box-shadow: var(--clay-1);
+  }
+
+  .btn-clay:hover:not(:disabled) {
+    box-shadow: var(--clay-1-hover);
+  }
+
+  .btn-clay:active:not(:disabled),
+  .btn-clay[aria-busy="true"] {
+    box-shadow: var(--clay-press);
+    transition-duration: 120ms;
+  }
+
+  .btn:disabled:not([aria-busy="true"]) {
+    background: var(--ground);
+    color: var(--ink-3);
+    box-shadow: var(--clay-press);
+  }
+
+  .quiet-link {
+    color: var(--pine-ink);
+    font-weight: 600;
+    text-decoration-line: underline;
+  }
+
+  .quiet-link:hover {
+    color: var(--ink);
+  }
+
+  /* Pressed well: the one place a shadow and a border coexist (Honest Boundary). */
+  .field-input {
+    width: 100%;
+    min-width: 0;
+    min-height: 56px;
+    padding: 0 18px;
+    border-radius: 16px;
+    border: 1px solid var(--line-strong);
+    background: var(--ground);
+    box-shadow: var(--clay-press);
+    color: var(--ink);
+    font: 500 17px/1.4 var(--f-body), system-ui, sans-serif;
+  }
+
+  .field-input::placeholder {
+    color: var(--ink-3);
+  }
+
+  .field-input[aria-invalid="true"] {
+    border: 2px solid var(--copper);
+    padding: 0 17px;
+  }
+
+  .field-input:focus-visible {
+    outline: 3px solid var(--pine);
+    outline-offset: 2px;
+  }
+
+  .field-label {
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--ink-2);
+  }
+
+  .clay-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 0 16px;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 700;
+    box-shadow: var(--clay-1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 150ms !important;
+    animation-duration: 150ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+
+@media (forced-colors: active) {
+  .btn,
+  .field-input,
+  .clay-pill {
+    border: 1px solid CanvasText;
+  }
 }

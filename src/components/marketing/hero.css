@@ -1,0 +1,339 @@
+/*
+ * Landing hero, "The Board". Plain CSS with an hm- prefix: the Tailwind turbopack
+ * rule in next.config.ts handles every *.css file, which breaks CSS Modules.
+ * Ported from the reviewed design-canvas board
+ * (Sage Clay system › 3 · Hero). Strategy: .impeccable/surfaces/src-app-page-tsx.md.
+ *
+ * Desktop (> 1200px): the board is an absolute layer over the whole hero; the
+ * groove SVG stretches on x only and the stones are placed in % of a 1440-wide
+ * box, so the path keeps its shape from 1201px to 1440px.
+ * Below 1200px the board becomes a vertical list of stones in a pressed groove.
+ */
+
+.hm-hero {
+  position: relative;
+  max-width: 1440px;
+  height: 820px;
+  margin: 0 auto;
+  padding: 64px 72px 0;
+}
+
+.hm-title {
+  font: 800 clamp(48px, 5.8vw, 84px) / 0.96 var(--f-display), system-ui, sans-serif;
+  letter-spacing: -0.036em;
+  color: var(--ink);
+}
+
+.hm-title span {
+  display: block;
+  color: var(--pine);
+}
+
+.hm-lede {
+  margin-top: 24px;
+  max-width: 52ch;
+  font-size: 18px;
+  color: var(--ink-2);
+}
+
+.hm-start {
+  margin-top: 32px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 14px;
+  /* Above the board layer so the form always receives clicks. */
+  position: relative;
+  z-index: 1;
+}
+
+.hm-field {
+  display: flex;
+  flex: 0 1 360px;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.hm-alt {
+  position: relative;
+  z-index: 1;
+  margin-top: 14px;
+  font-size: 15px;
+  color: var(--ink-2);
+}
+
+/* The board */
+.hm-board {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.hm-groove {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.hm-groove path {
+  vector-effect: non-scaling-stroke;
+}
+
+.hm-cap {
+  position: absolute;
+  font-size: 13px;
+  color: var(--ink-3);
+}
+
+.hm-stone {
+  position: absolute;
+  width: 140px;
+  min-height: 132px;
+  padding: 16px 12px;
+  border-radius: 40px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.25;
+  background: var(--raised);
+  box-shadow: var(--clay-2);
+  color: var(--ink);
+}
+
+.hm-stone small {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.hm-well {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: var(--pine);
+  color: var(--paper);
+  font-variant-numeric: tabular-nums;
+}
+
+.hm-now {
+  width: 172px;
+  background: var(--pine);
+  color: var(--paper);
+  box-shadow: var(--clay-pine);
+}
+
+.hm-now small {
+  color: var(--on-pine-muted);
+}
+
+.hm-bar {
+  width: 100%;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: rgb(0 0 0 / 0.22);
+}
+
+.hm-bar i {
+  display: block;
+  width: 62%;
+  height: 100%;
+  border-radius: 99px;
+  background: var(--paper);
+}
+
+.hm-wait {
+  width: 124px;
+  min-height: 116px;
+  background: var(--ground);
+  box-shadow: var(--clay-press);
+  color: var(--ink-2);
+}
+
+.hm-wait .hm-well {
+  background: transparent;
+  color: var(--ink-3);
+  box-shadow: var(--clay-press);
+}
+
+.hm-streak {
+  position: absolute;
+  background: var(--amber-wash);
+  color: var(--amber-ink);
+}
+
+/* The interview gate: dark clay, locked until the path is done. */
+.hm-stage {
+  position: absolute;
+  top: 96px;
+  right: 5%;
+  width: clamp(280px, 23.6vw, 340px);
+  padding: 28px;
+  border-radius: 40px;
+  background: var(--pine-deep);
+  box-shadow: var(--clay-dark);
+  color: var(--on-dark);
+}
+
+.hm-screen {
+  position: relative;
+  height: 132px;
+  display: grid;
+  place-items: center;
+  border-radius: 24px;
+  background: var(--stage);
+  box-shadow: inset 4px 4px 12px rgb(0 0 0 / 0.4);
+}
+
+.hm-orb {
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 30% in oklab, #e9fff5, var(--mint) 45%, #3e9c7c);
+}
+
+.hm-lock-key {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: var(--pine-key);
+  box-shadow: var(--clay-dark-key);
+  color: var(--mint);
+}
+
+.hm-stage-title {
+  margin-top: 18px;
+  font: 700 22px / 1.2 var(--f-display), system-ui, sans-serif;
+  letter-spacing: -0.015em;
+  color: var(--on-dark);
+}
+
+.hm-stage-text {
+  font-size: 15px;
+  color: var(--on-dark-muted);
+}
+
+/* Signature motion: on load the earned stones rise from pressed to raised, once, in path order. */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes hm-rise {
+    from {
+      box-shadow: var(--clay-press);
+      translate: 0 8px;
+    }
+  }
+
+  .hm-rises {
+    animation: hm-rise 240ms var(--ease-out) backwards;
+    animation-delay: var(--rise-delay, 0ms);
+  }
+}
+
+@media (forced-colors: active) {
+  .hm-stone,
+  .hm-stage {
+    border: 1px solid CanvasText;
+  }
+}
+
+/* Tablets and phones: the board becomes a vertical path. */
+@media (max-width: 1200px) {
+  .hm-hero {
+    height: auto;
+    padding: 48px 24px 0;
+  }
+
+  .hm-board {
+    position: relative;
+    display: grid;
+    gap: 16px;
+    max-width: 640px;
+    margin-top: 40px;
+    padding-bottom: 48px;
+    pointer-events: auto;
+  }
+
+  /* The groove, now running down behind the stone wells. */
+  .hm-board::before {
+    content: "";
+    position: absolute;
+    top: 40px;
+    bottom: 120px;
+    left: 28px;
+    width: 24px;
+    border-radius: 99px;
+    background: var(--sunken);
+    box-shadow: var(--clay-press);
+  }
+
+  .hm-groove {
+    display: none;
+  }
+
+  .hm-stone,
+  .hm-now,
+  .hm-wait {
+    position: relative;
+    inset: auto !important;
+    width: auto;
+    min-height: 72px;
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 6px 14px;
+    padding: 14px 18px;
+    border-radius: 24px;
+    text-align: left;
+  }
+
+  .hm-bar {
+    max-width: 120px;
+  }
+
+  .hm-cap,
+  .hm-streak {
+    position: relative;
+    inset: auto !important;
+    justify-self: start;
+  }
+
+  .hm-streak {
+    margin-left: 64px;
+  }
+
+  .hm-stage {
+    position: relative;
+    inset: auto;
+    width: auto;
+  }
+}
+
+@media (max-width: 980px) {
+  .hm-hero {
+    padding: 40px 16px 0;
+  }
+}
+
+@media (max-width: 560px) {
+  .hm-start .hm-field {
+    flex-basis: 100%;
+  }
+
+  .hm-start button {
+    width: 100%;
+  }
+}

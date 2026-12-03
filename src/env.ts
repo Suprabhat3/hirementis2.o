@@ -13,8 +13,9 @@ function readServerEnv() {
       ),
       BETTER_AUTH_SECRET: z.string().min(32),
       AUTH_CLIENT_IP_HEADER: z.string().regex(/^[a-zA-Z0-9-]+$/).optional(),
-      RESEND_API_KEY: z.string().min(1),
-      AUTH_EMAIL_FROM: z.string().min(1),
+      // Optional: without both, emails are skipped with a warning (see src/lib/email.ts).
+      RESEND_API_KEY: z.string().min(1).optional(),
+      AUTH_EMAIL_FROM: z.string().min(1).optional(),
       GOOGLE_CLIENT_ID: z.string().min(1).optional(),
       GOOGLE_CLIENT_SECRET: z.string().min(1).optional(),
     },

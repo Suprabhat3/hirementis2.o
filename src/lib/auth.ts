@@ -9,7 +9,7 @@ import { after } from "next/server";
 import { AuthCodeEmail, WelcomeEmail, authCodeLifetimeMinutes } from "@/emails/auth";
 import { getServerEnv } from "@/env";
 import { getDatabase } from "@/lib/db";
-import { sendEmail } from "@/lib/email";
+import { isEmailConfigured, sendEmail } from "@/lib/email";
 
 function scheduleWelcomeEmail(email: string) {
   after(async () => {
@@ -93,6 +93,12 @@ function createAuth() {
     session: {
       cookieCache: { enabled: false },
     },
+    // OAuth failures that have no errorCallbackURL of their own (for example a
+    // Google callback that was already used) land on our sign-in page with
+    // ?error=<code> instead of better-auth's bare error page.
+    onAPIError: {
+      errorURL: "/sign-in",
+    },
     rateLimit: {
       enabled: true,
       storage: "database",
@@ -141,6 +147,10 @@ function createAuth() {
         async sendVerificationOTP({ email, otp, type }) {
           if (type !== "email-verification" && type !== "forget-password") return;
           const purpose = type === "email-verification" ? "verification" : "password-reset";
+          // Local development without Resend: print the code so the flow can still be tested.
+          if (!isEmailConfigured() && process.env.NODE_ENV === "development") {
+            console.info(`[email] Dev only: ${purpose} code for ${email} is ${otp}`);
+          }
           await sendEmail({
             to: email,
             subject: purpose === "verification" ? "Verify your HireMentis email" : "Reset your HireMentis password",

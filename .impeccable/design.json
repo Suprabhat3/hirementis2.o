@@ -1,0 +1,683 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-02T12:24:24.544468+00:00",
+  "title": "Design System: HireMentis",
+  "extensions": {
+    "colorMeta": {
+      "ground": {
+        "role": "neutral",
+        "displayName": "Sage Ground",
+        "canonical": "#E4ECE6",
+        "tonalRamp": [
+          "#090C0A",
+          "#222623",
+          "#3E4340",
+          "#5D635E",
+          "#7E847F",
+          "#A1A7A2",
+          "#C6CBC7",
+          "#ECF0ED"
+        ]
+      },
+      "raised": {
+        "role": "neutral",
+        "displayName": "Clay",
+        "canonical": "#EDF3EE",
+        "tonalRamp": [
+          "#0A0C0A",
+          "#232624",
+          "#3F4340",
+          "#5E635F",
+          "#7F8480",
+          "#A2A6A3",
+          "#C6CAC7",
+          "#ECEFED"
+        ]
+      },
+      "sunken": {
+        "role": "neutral",
+        "displayName": "Deep Well",
+        "canonical": "#DCE6DF",
+        "tonalRamp": [
+          "#090C0A",
+          "#222623",
+          "#3D443F",
+          "#5C645E",
+          "#7C857F",
+          "#A0A7A2",
+          "#C5CBC7",
+          "#EBF0EC"
+        ]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Paper",
+        "canonical": "#FFFFFF",
+        "tonalRamp": [
+          "#0B0B0B",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#A5A5A5",
+          "#C9C9C9",
+          "#EEEEEE"
+        ]
+      },
+      "paper-tint": {
+        "role": "neutral",
+        "displayName": "Paper Margin",
+        "canonical": "#F6F9F7",
+        "tonalRamp": [
+          "#0A0B0B",
+          "#242524",
+          "#414241",
+          "#5F6260",
+          "#808381",
+          "#A3A6A4",
+          "#C8CAC8",
+          "#EDEFEE"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#11241D",
+        "tonalRamp": [
+          "#060D0A",
+          "#1C2823",
+          "#374640",
+          "#53665E",
+          "#74887F",
+          "#98AAA2",
+          "#BECDC7",
+          "#E6F2ED"
+        ]
+      },
+      "ink-2": {
+        "role": "neutral",
+        "displayName": "Ink 2",
+        "canonical": "#3E534A",
+        "tonalRamp": [
+          "#060D0A",
+          "#1C2823",
+          "#36463F",
+          "#53675E",
+          "#73887F",
+          "#98AAA2",
+          "#BECDC6",
+          "#E6F2EC"
+        ]
+      },
+      "ink-3": {
+        "role": "neutral",
+        "displayName": "Ink 3",
+        "canonical": "#52665E",
+        "tonalRamp": [
+          "#060D0A",
+          "#1D2824",
+          "#374640",
+          "#54665F",
+          "#748780",
+          "#99AAA3",
+          "#BFCDC7",
+          "#E6F2ED"
+        ]
+      },
+      "pine": {
+        "role": "primary",
+        "displayName": "Pine",
+        "canonical": "#0E6B56",
+        "tonalRamp": [
+          "#001109",
+          "#002D22",
+          "#0B4E3E",
+          "#23705C",
+          "#49927D",
+          "#78B3A0",
+          "#A5D5C5",
+          "#D3F8EB"
+        ]
+      },
+      "pine-ink": {
+        "role": "primary",
+        "displayName": "Pine Ink",
+        "canonical": "#0B4A3B",
+        "tonalRamp": [
+          "#000F0A",
+          "#0A2C23",
+          "#214B3F",
+          "#396D5D",
+          "#5B8F7E",
+          "#84B0A1",
+          "#AFD3C6",
+          "#DAF6EC"
+        ]
+      },
+      "pine-deep": {
+        "role": "primary",
+        "displayName": "Stage Pine",
+        "canonical": "#12392F",
+        "tonalRamp": [
+          "#020E0A",
+          "#142A24",
+          "#2C4940",
+          "#466A5F",
+          "#678B80",
+          "#8EADA3",
+          "#B6D0C7",
+          "#DFF4ED"
+        ]
+      },
+      "pine-key": {
+        "role": "primary",
+        "displayName": "Key Pine",
+        "canonical": "#1D4D40",
+        "tonalRamp": [
+          "#000F0A",
+          "#102B23",
+          "#274A40",
+          "#406B5E",
+          "#618D7F",
+          "#89AFA2",
+          "#B2D1C7",
+          "#DDF5EC"
+        ]
+      },
+      "stage": {
+        "role": "primary",
+        "displayName": "Stage Screen",
+        "canonical": "#0E2C24",
+        "tonalRamp": [
+          "#040E0A",
+          "#182924",
+          "#314740",
+          "#4C685F",
+          "#6D8A80",
+          "#92ACA3",
+          "#BACFC7",
+          "#E2F3ED"
+        ]
+      },
+      "mint": {
+        "role": "primary",
+        "displayName": "Mint",
+        "canonical": "#9FE6C8",
+        "tonalRamp": [
+          "#001007",
+          "#022D1F",
+          "#184D3A",
+          "#2F6F57",
+          "#529178",
+          "#7EB29C",
+          "#AAD5C1",
+          "#D6F8E8"
+        ]
+      },
+      "mint-wash": {
+        "role": "primary",
+        "displayName": "Mint Wash",
+        "canonical": "#D3ECE0",
+        "tonalRamp": [
+          "#060D0A",
+          "#1C2823",
+          "#36463F",
+          "#52675D",
+          "#73887E",
+          "#98AAA1",
+          "#BECDC6",
+          "#E6F2EC"
+        ]
+      },
+      "on-pine-muted": {
+        "role": "primary",
+        "displayName": "On-Pine Muted",
+        "canonical": "#D4F3E6",
+        "tonalRamp": [
+          "#040E0A",
+          "#1A2923",
+          "#33473F",
+          "#4F685E",
+          "#6F897F",
+          "#94ABA2",
+          "#BBCEC6",
+          "#E4F3EC"
+        ]
+      },
+      "on-dark": {
+        "role": "neutral",
+        "displayName": "On Dark",
+        "canonical": "#EAF3EE",
+        "tonalRamp": [
+          "#090C0A",
+          "#222624",
+          "#3E4440",
+          "#5C635F",
+          "#7D8480",
+          "#A0A7A3",
+          "#C5CBC8",
+          "#EBF0ED"
+        ]
+      },
+      "on-dark-muted": {
+        "role": "neutral",
+        "displayName": "On-Dark Muted",
+        "canonical": "#B6CBC2",
+        "tonalRamp": [
+          "#060D0A",
+          "#1D2823",
+          "#384640",
+          "#54665F",
+          "#758780",
+          "#99A9A3",
+          "#BFCDC7",
+          "#E7F1ED"
+        ]
+      },
+      "amber": {
+        "role": "secondary",
+        "displayName": "Reward Amber",
+        "canonical": "#F6C77F",
+        "tonalRamp": [
+          "#170700",
+          "#372000",
+          "#5A3B00",
+          "#805910",
+          "#A37A39",
+          "#C29F69",
+          "#E2C499",
+          "#FFEBC9"
+        ]
+      },
+      "amber-wash": {
+        "role": "secondary",
+        "displayName": "Amber Wash",
+        "canonical": "#FBE9CF",
+        "tonalRamp": [
+          "#100A03",
+          "#2C2417",
+          "#4B402F",
+          "#6D5F4A",
+          "#8F806A",
+          "#B0A390",
+          "#D3C7B7",
+          "#F6EDE0"
+        ]
+      },
+      "amber-ink": {
+        "role": "secondary",
+        "displayName": "Amber Ink",
+        "canonical": "#6B3606",
+        "tonalRamp": [
+          "#190500",
+          "#3A1C04",
+          "#5F3618",
+          "#87532D",
+          "#AA744E",
+          "#C99979",
+          "#E8C0A5",
+          "#FFE7D2"
+        ]
+      },
+      "copper": {
+        "role": "secondary",
+        "displayName": "Gap Copper",
+        "canonical": "#B4600F",
+        "tonalRamp": [
+          "#1E0100",
+          "#431500",
+          "#6A2F00",
+          "#954A00",
+          "#BA6C2B",
+          "#D89361",
+          "#F5BB92",
+          "#FFE4C4"
+        ]
+      },
+      "copper-wash": {
+        "role": "secondary",
+        "displayName": "Copper Wash",
+        "canonical": "#F7E3CF",
+        "tonalRamp": [
+          "#100A05",
+          "#2C231A",
+          "#4C3F33",
+          "#6E5E4E",
+          "#907F6E",
+          "#B1A294",
+          "#D3C7BA",
+          "#F7EDE3"
+        ]
+      },
+      "copper-ink": {
+        "role": "secondary",
+        "displayName": "Copper Ink",
+        "canonical": "#8A4708",
+        "tonalRamp": [
+          "#1B0300",
+          "#3E1900",
+          "#653307",
+          "#8D4F1D",
+          "#B27041",
+          "#D0966F",
+          "#EFBE9D",
+          "#FFE6CC"
+        ]
+      },
+      "coral": {
+        "role": "secondary",
+        "displayName": "Live Coral",
+        "canonical": "#B3412E",
+        "tonalRamp": [
+          "#220000",
+          "#490902",
+          "#742215",
+          "#A13B2A",
+          "#C85E4B",
+          "#E58876",
+          "#FFB2A2",
+          "#FFDDD0"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Line",
+        "canonical": "#C9D6CE",
+        "tonalRamp": [
+          "#080C0A",
+          "#212723",
+          "#3C443F",
+          "#5A645E",
+          "#7A857F",
+          "#9EA8A2",
+          "#C3CBC6",
+          "#EAF0EC"
+        ]
+      },
+      "line-strong": {
+        "role": "neutral",
+        "displayName": "Line Strong",
+        "canonical": "#7C9188",
+        "tonalRamp": [
+          "#060D0A",
+          "#1D2823",
+          "#374640",
+          "#54665E",
+          "#74877F",
+          "#99AAA2",
+          "#BFCDC7",
+          "#E6F2ED"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Hero headline only, max two lines."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Section and page titles."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Card, stone and panel titles."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Reading text, 52-75ch."
+      },
+      "body-strong": {
+        "displayName": "Body strong",
+        "purpose": "Buttons, task names, stone labels."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Meta lines, captions, field labels. Sentence case, never an eyebrow."
+      },
+      "code": {
+        "displayName": "Code",
+        "purpose": "Code in lessons and transcripts only."
+      }
+    },
+    "shadows": [
+      {
+        "name": "clay-1",
+        "value": "6px 6px 14px rgba(74,104,90,.22),-6px -6px 14px rgba(255,255,255,.9),inset 1px 1px 2px rgba(255,255,255,.8)",
+        "purpose": "Small raised things: buttons, chips, pills, nav."
+      },
+      {
+        "name": "clay-1-hover",
+        "value": "9px 9px 18px rgba(74,104,90,.26),-7px -7px 16px rgba(255,255,255,.95),inset 1px 1px 2px rgba(255,255,255,.8)",
+        "purpose": "Hover lift."
+      },
+      {
+        "name": "clay-2",
+        "value": "14px 14px 32px rgba(74,104,90,.25),-12px -12px 28px rgba(255,255,255,.9),inset 2px 2px 4px rgba(255,255,255,.8),inset -4px -4px 8px rgba(74,104,90,.08)",
+        "purpose": "Stones, cards, large panels."
+      },
+      {
+        "name": "clay-press",
+        "value": "inset 6px 6px 12px rgba(74,104,90,.18),inset -6px -6px 12px rgba(255,255,255,.85)",
+        "purpose": "Pressed-in: inputs, tracks, waiting stones."
+      },
+      {
+        "name": "clay-pine",
+        "value": "10px 10px 22px rgba(14,107,86,.35),-8px -8px 18px rgba(255,255,255,.9),inset 3px 3px 6px rgba(255,255,255,.3),inset -5px -5px 10px rgba(0,0,0,.2)",
+        "purpose": "Primary button, current stone."
+      },
+      {
+        "name": "clay-pine-press",
+        "value": "inset 5px 5px 10px rgba(0,0,0,.3),inset -3px -3px 8px rgba(255,255,255,.15)",
+        "purpose": "Primary button active."
+      },
+      {
+        "name": "clay-dark",
+        "value": "14px 14px 30px rgba(17,36,29,.35),inset 3px 3px 6px rgba(255,255,255,.12),inset -6px -6px 12px rgba(0,0,0,.25)",
+        "purpose": "Interview stage panels."
+      },
+      {
+        "name": "clay-dark-key",
+        "value": "inset 2px 2px 4px rgba(255,255,255,.12),inset -3px -3px 6px rgba(0,0,0,.3)",
+        "purpose": "Keys on dark clay."
+      },
+      {
+        "name": "clay-coin-amber",
+        "value": "6px 6px 12px rgba(150,100,40,.3),-5px -5px 10px rgba(255,255,255,.9),inset 3px 3px 6px rgba(255,255,255,.55),inset -4px -4px 8px rgba(150,90,20,.25)",
+        "purpose": "Earned badge coins."
+      },
+      {
+        "name": "paper-shadow",
+        "value": "0 1px 0 rgba(17,36,29,.04),0 18px 40px -18px rgba(17,36,29,.28)",
+        "purpose": "Paper sheets."
+      }
+    ],
+    "motion": [
+      {
+        "name": "press",
+        "value": "120ms ease-out",
+        "purpose": "Shadow collapses into clay-press."
+      },
+      {
+        "name": "lift",
+        "value": "160ms ease-out",
+        "purpose": "clay-1 to clay-1-hover."
+      },
+      {
+        "name": "rise",
+        "value": "240ms cubic-bezier(.2,.8,.2,1)",
+        "purpose": "Pressed to raised when a stone unlocks."
+      },
+      {
+        "name": "earn",
+        "value": "320ms",
+        "purpose": "Scale 1 to 1.06 to 1, once."
+      },
+      {
+        "name": "panel-enter",
+        "value": "200ms",
+        "purpose": "Fade plus 8px move."
+      },
+      {
+        "name": "reduced",
+        "value": "150ms opacity",
+        "purpose": "Replaces every move under prefers-reduced-motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "stack",
+        "value": "980px"
+      },
+      {
+        "name": "min",
+        "value": "360px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Pine clay. The one next step; one per view.",
+      "html": "<button class=\"ds-btn-pine\">Build my path <svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 12h14\"/><path d=\"m12 5 7 7-7 7\"/></svg></button>",
+      "css": ".ds-btn-pine{display:inline-flex;align-items:center;gap:10px;min-height:56px;padding:0 28px;border:0;border-radius:999px;background:#0E6B56;color:#fff;font:700 17px Onest,system-ui,sans-serif;cursor:pointer;box-shadow:10px 10px 22px rgba(14,107,86,.35),-8px -8px 18px rgba(255,255,255,.9),inset 3px 3px 6px rgba(255,255,255,.3),inset -5px -5px 10px rgba(0,0,0,.2);transition:box-shadow .16s ease-out}.ds-btn-pine:active{box-shadow:inset 5px 5px 10px rgba(0,0,0,.3),inset -3px -3px 8px rgba(255,255,255,.15)}.ds-btn-pine:focus-visible{outline:3px solid #0E6B56;outline-offset:3px}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Raised clay. Actionable, but not the next step.",
+      "html": "<button class=\"ds-btn-clay\">Start free</button>",
+      "css": ".ds-btn-clay{min-height:48px;padding:0 22px;border:0;border-radius:999px;background:#EDF3EE;color:#11241D;font:700 15px Onest,system-ui,sans-serif;cursor:pointer;box-shadow:6px 6px 14px rgba(74,104,90,.22),-6px -6px 14px rgba(255,255,255,.9),inset 1px 1px 2px rgba(255,255,255,.8);transition:box-shadow .16s ease-out}.ds-btn-clay:hover{box-shadow:9px 9px 18px rgba(74,104,90,.26),-7px -7px 16px rgba(255,255,255,.95),inset 1px 1px 2px rgba(255,255,255,.8)}.ds-btn-clay:active{box-shadow:inset 6px 6px 12px rgba(74,104,90,.18),inset -6px -6px 12px rgba(255,255,255,.85)}.ds-btn-clay:focus-visible{outline:3px solid #0E6B56;outline-offset:3px}"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Pressed well, real Line Strong border, visible label.",
+      "html": "<label class=\"ds-field\">Your target role<input placeholder=\"e.g. Backend developer\"></label>",
+      "css": ".ds-field{display:flex;flex-direction:column;gap:6px;font:600 14px Onest,system-ui,sans-serif;color:#3E534A}.ds-field input{min-height:56px;padding:0 18px;border-radius:16px;border:1px solid #7C9188;background:#E4ECE6;color:#11241D;font:500 17px Onest,system-ui,sans-serif;box-shadow:inset 6px 6px 12px rgba(74,104,90,.18),inset -6px -6px 12px rgba(255,255,255,.85);caret-color:#0E6B56}.ds-field input::placeholder{color:#52665E}.ds-field input:focus-visible{outline:3px solid #0E6B56;outline-offset:3px}"
+    },
+    {
+      "name": "Nav Pill",
+      "kind": "nav",
+      "refersTo": "button-secondary",
+      "description": "Floating raised pill; its CTA is secondary because the hero owns pine.",
+      "html": "<nav class=\"ds-nav\"><b>HireMentis</b><a href=\"#\">How it works</a><a href=\"#\">Reports</a><a class=\"ds-nav-cta\" href=\"#\">Start free</a></nav>",
+      "css": ".ds-nav{display:flex;align-items:center;gap:24px;padding:8px 8px 8px 20px;border-radius:999px;background:#EDF3EE;box-shadow:6px 6px 14px rgba(74,104,90,.22),-6px -6px 14px rgba(255,255,255,.9),inset 1px 1px 2px rgba(255,255,255,.8);font:600 15px Onest,system-ui,sans-serif}.ds-nav b{font:800 20px 'Bricolage Grotesque',system-ui,sans-serif;color:#11241D;margin-right:auto}.ds-nav a{color:#3E534A;text-decoration:none}.ds-nav a:hover{color:#11241D}.ds-nav a:focus-visible{outline:3px solid #0E6B56;outline-offset:3px}.ds-nav .ds-nav-cta{padding:12px 20px;border-radius:999px;color:#11241D;box-shadow:6px 6px 14px rgba(74,104,90,.22),-6px -6px 14px rgba(255,255,255,.9),inset 1px 1px 2px rgba(255,255,255,.8)}"
+    },
+    {
+      "name": "Stone (done / current / waiting)",
+      "kind": "custom",
+      "refersTo": "stone-current",
+      "description": "The path step. Material changes with state; only one is pine.",
+      "html": "<div class=\"ds-stones\"><div class=\"ds-stone\">Skill map<small>Done · +40 XP</small></div><div class=\"ds-stone ds-now\" aria-current=\"step\">System design<small>You are here · 62%</small></div><div class=\"ds-stone ds-wait\">APIs<small>Up next</small></div></div>",
+      "css": ".ds-stones{display:flex;gap:20px;padding:16px;font:700 15px Onest,system-ui,sans-serif}.ds-stone{width:140px;min-height:120px;border-radius:40px;background:#EDF3EE;color:#11241D;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;box-shadow:14px 14px 32px rgba(74,104,90,.25),-12px -12px 28px rgba(255,255,255,.9),inset 2px 2px 4px rgba(255,255,255,.8)}.ds-stone small{font-weight:500;font-size:13px;color:#3E534A}.ds-now{background:#0E6B56;color:#fff;box-shadow:10px 10px 22px rgba(14,107,86,.35),-8px -8px 18px rgba(255,255,255,.9),inset 3px 3px 6px rgba(255,255,255,.3),inset -5px -5px 10px rgba(0,0,0,.2)}.ds-now small{color:#D4F3E6}.ds-wait{background:#E4ECE6;color:#3E534A;box-shadow:inset 6px 6px 12px rgba(74,104,90,.18),inset -6px -6px 12px rgba(255,255,255,.85)}.ds-wait small{color:#52665E}"
+    },
+    {
+      "name": "Interview Stage",
+      "kind": "card",
+      "refersTo": "card-stage",
+      "description": "Dark clay, interview only. Locked until the path is done.",
+      "html": "<div class=\"ds-stage\"><div class=\"ds-screen\"><span class=\"ds-orb\"></span></div><p class=\"ds-t\">Module interview</p><p>Opens after 3 more stones.</p></div>",
+      "css": ".ds-stage{width:320px;padding:28px;border-radius:40px;background:#12392F;color:#B6CBC2;font:400 15px/1.5 Onest,system-ui,sans-serif;box-shadow:14px 14px 30px rgba(17,36,29,.35),inset 3px 3px 6px rgba(255,255,255,.12),inset -6px -6px 12px rgba(0,0,0,.25)}.ds-screen{height:120px;border-radius:24px;background:#0E2C24;display:grid;place-items:center;box-shadow:inset 4px 4px 12px rgba(0,0,0,.4)}.ds-orb{width:72px;height:72px;border-radius:50%;background:radial-gradient(circle at 32% 30% in oklab,#E9FFF5,#9FE6C8 45%,#3E9C7C)}.ds-stage p{margin:4px 0 0}.ds-stage .ds-t{margin-top:16px;font:700 22px 'Bricolage Grotesque',system-ui,sans-serif;color:#EAF3EE}"
+    },
+    {
+      "name": "Paper Sheet with tags",
+      "kind": "card",
+      "refersTo": "card-paper",
+      "description": "Read this. Met and gap tags always pair colour with a word.",
+      "html": "<article class=\"ds-paper\"><h3>Backend Developer</h3><p>Node.js REST APIs <span class=\"ds-tag ds-met\">Met</span></p><p>Caching and queues <span class=\"ds-tag ds-gap\">Gap</span></p></article>",
+      "css": ".ds-paper{max-width:420px;padding:32px;border-radius:16px;background:#fff;color:#3E534A;font:400 15px/1.6 Onest,system-ui,sans-serif;box-shadow:0 1px 0 rgba(17,36,29,.04),0 18px 40px -18px rgba(17,36,29,.28)}.ds-paper h3{margin:0 0 12px;font:700 22px 'Bricolage Grotesque',system-ui,sans-serif;color:#11241D}.ds-paper p{margin:8px 0}.ds-tag{display:inline-flex;align-items:center;min-height:26px;padding:0 10px;border-radius:10px;font-weight:700;font-size:13px}.ds-met{background:#D3ECE0;color:#0B4A3B}.ds-gap{background:#F7E3CF;color:#8A4708}"
+    },
+    {
+      "name": "Streak and Level Pills",
+      "kind": "chip",
+      "refersTo": "pill-streak",
+      "description": "Amber means reward only; mint wash for level.",
+      "html": "<span class=\"ds-pill ds-amber\">7-day streak</span> <span class=\"ds-pill ds-mint\">Level 4 · 1,240 XP</span>",
+      "css": ".ds-pill{display:inline-flex;align-items:center;min-height:40px;padding:0 16px;border-radius:999px;font:700 14px Onest,system-ui,sans-serif;font-variant-numeric:tabular-nums;box-shadow:6px 6px 14px rgba(74,104,90,.22),-6px -6px 14px rgba(255,255,255,.9),inset 1px 1px 2px rgba(255,255,255,.8)}.ds-amber{background:#FBE9CF;color:#6B3606}.ds-mint{background:#D3ECE0;color:#0B4A3B}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Clay Board",
+    "overview": "HireMentis is a board you play your way across: the path from resume to interview is a groove pressed into soft sage clay, every step is a stone, and the AI interview is the last stone, a dark stage that stays locked until you have earned it. The system is light, calm and tactile. Depth is physical, made by one light source falling top-left, so things rise when you can act on them and sink when they are not ready yet.\n\n**Material tells you what to do.** Every surface is one of five materials, chosen by what the element *is for*, never by taste:",
+    "keyCharacteristics": [
+      "One sage ground, with no white page and no dark theme; dark clay appears only for the interview.",
+      "A single light source (highlight top-left, shadow bottom-right) on every clay surface.",
+      "Exactly one pine element per view.",
+      "Long reading always on white paper, never on clay.",
+      "Colour carries meaning: amber is reward, copper is gap, coral is live. Colour is never decoration.",
+      "Students first but never childish: the path is gamified, the interview is serious."
+    ],
+    "rules": [
+      {
+        "name": "The One Pine Rule",
+        "body": "Only one element per view (per section on long pages) is pine. Two primary actions means none.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Job Rule",
+        "body": "Amber means reward, copper means gap, coral means live. Never use them for decoration or emphasis.",
+        "section": "colors"
+      },
+      {
+        "name": "The No Purple Rule",
+        "body": "No purple, violet or AI-style gradient washes, anywhere. The only gradients allowed are the AI orb and progress fills, interpolated `in oklab`.",
+        "section": "colors"
+      },
+      {
+        "name": "The Look/Read Rule",
+        "body": "Bricolage is for things you *look at* (headings, scores, big numbers). Onest is for things you *read or press*. Never set body text or buttons in Bricolage, or headings in Onest.",
+        "section": "typography"
+      },
+      {
+        "name": "The No Eyebrow Rule",
+        "body": "Never put a small uppercase overline or kicker above a heading. The heading carries itself. (This replaces the old \"overline\" style, which is retired.)",
+        "section": "typography"
+      },
+      {
+        "name": "The Real Mono Rule",
+        "body": "Monospace is for code only. Step numbers, timers and stats use Onest with `font-variant-numeric: tabular-nums`, not mono.",
+        "section": "typography"
+      },
+      {
+        "name": "The One Light Rule",
+        "body": "Highlights are always top-left and shadows always bottom-right. Never flip them, and never use a zero-offset coloured halo (\"glow\").",
+        "section": "elevation"
+      },
+      {
+        "name": "The No Clay-in-Clay Rule",
+        "body": "Never put raised clay inside raised clay. Inside a clay card, use pressed or flat elements. A screen set into a dark device frame (call view, stage) is one object, not nesting. Paper may carry a raised verdict only as a sibling overlapping its edge, never as a child.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Honest Boundary Rule",
+        "body": "Inputs are the one place where a shadow and a border coexist. The pressed shadow is decoration; the 1px Line Strong border gives the 3:1 boundary.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** choose material by state: raised to act, pine for the next step, pressed for not yet, paper to read, dark for the interview.",
+      "**Do** pair every state colour with a word or icon (\"Gap\", a lock, a check). Never use colour alone (WCAG 1.4.1).",
+      "**Do** use the focus ring `outline: 3px solid var(--pine); outline-offset: 3px`, or mint on dark clay.",
+      "**Do** give every clay, paper and stage surface `border: 1px solid CanvasText` under `@media (forced-colors: active)`, because Forced Colors removes shadows.",
+      "**Do** keep motion physical, using these:",
+      "**Do** label demonstration data \"Sample\" wherever a visitor could take it for real.",
+      "**Do** use real `<button>`, `<a href>`, `<input>` and `<label>` elements."
+    ],
+    "donts": [
+      "**Don't** put eyebrow or overline labels above headings.",
+      "**Don't** use monospace for anything but code.",
+      "**Don't** put two pine elements in one view.",
+      "**Don't** set text longer than three lines on clay; put it on paper.",
+      "**Don't** use purple, violet, gradient text, glass or blur panels, zero-offset glows, or hard offset shadows.",
+      "**Don't** use emoji or Unicode glyphs as icons. Use Hugeicons (`@hugeicons/core-free-icons`) via the `<Icon>` wrapper in src/components/ui/icon.tsx, 20px default at a 1.8 stroke.",
+      "**Don't** reuse patterns from rejected directions: frosted glass (Verdant Glass), segmented XP bars and hard shadows (Arcade Moss), corporate grey (Graphite Teal).",
+      "**Don't** invent numbers, users, testimonials or logos. \"Join thousands…\" ships only once it is true. Before launch, say \"Join professionals who…\".",
+      "**Don't** add a dark theme in v1."
+    ]
+  }
+}
