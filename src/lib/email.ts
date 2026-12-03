@@ -4,9 +4,9 @@ import type { ReactElement } from "react";
 import { Resend } from "resend";
 
 import { getServerEnv } from "@/env";
+import { warnOnce } from "@/lib/warn-once";
 
 let resend: Resend | undefined;
-let warnedDisabled = false;
 
 /** True when both RESEND_API_KEY and AUTH_EMAIL_FROM are set. */
 export function isEmailConfigured() {
@@ -30,12 +30,10 @@ export async function sendEmail({
 }) {
   const env = getServerEnv();
   if (!env.RESEND_API_KEY || !env.AUTH_EMAIL_FROM) {
-    if (!warnedDisabled) {
-      warnedDisabled = true;
-      console.warn(
-        "[email] RESEND_API_KEY or AUTH_EMAIL_FROM is not set, so emails are skipped. Set both in .env to send them.",
-      );
-    }
+    warnOnce(
+      "email",
+      "[email] RESEND_API_KEY or AUTH_EMAIL_FROM is not set, so emails are skipped. Set both in .env to send them.",
+    );
     return;
   }
 

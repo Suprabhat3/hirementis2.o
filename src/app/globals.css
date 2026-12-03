@@ -166,7 +166,7 @@
     font-weight: 700;
     text-decoration: none;
     cursor: pointer;
-    transition: box-shadow 160ms ease-out, translate 160ms ease-out;
+    transition: box-shadow 160ms ease-out, translate 160ms ease-out, color 160ms ease-out;
   }
 
   .btn:disabled,
@@ -184,12 +184,18 @@
     box-shadow: var(--clay-pine);
   }
 
-  .btn-pine:hover:not(:disabled) {
-    box-shadow: var(--clay-pine-hover);
+  /* Hover lifts clay 2px, like nudging it up; pressing sinks it in. Only
+     where a real pointer hovers, so taps on phones don't leave it lifted. */
+  @media (hover: hover) {
+    .btn-pine:hover:not(:disabled, [aria-busy="true"]) {
+      box-shadow: var(--clay-pine-hover);
+      translate: 0 -2px;
+    }
   }
 
   .btn-pine:active:not(:disabled) {
     box-shadow: var(--clay-pine-press);
+    translate: 0 1px;
     transition-duration: 120ms;
   }
 
@@ -209,13 +215,36 @@
     box-shadow: var(--clay-1);
   }
 
-  .btn-clay:hover:not(:disabled) {
-    box-shadow: var(--clay-1-hover);
+  @media (hover: hover) {
+    .btn-clay:hover:not(:disabled, [aria-busy="true"]) {
+      box-shadow: var(--clay-1-hover);
+      translate: 0 -2px;
+    }
   }
 
   .btn-clay:active:not(:disabled),
   .btn-clay[aria-busy="true"] {
     box-shadow: var(--clay-press);
+    translate: 0 1px;
+    transition-duration: 120ms;
+  }
+
+  /* The same lift for other small raised things you can press: progress
+     stones, the account avatar. */
+  .clay-lift {
+    transition: box-shadow 160ms ease-out, translate 160ms ease-out;
+  }
+
+  @media (hover: hover) {
+    .clay-lift:hover {
+      box-shadow: var(--clay-1-hover);
+      translate: 0 -2px;
+    }
+  }
+
+  .clay-lift:active {
+    box-shadow: var(--clay-press);
+    translate: 0 1px;
     transition-duration: 120ms;
   }
 
@@ -229,10 +258,15 @@
     color: var(--pine-ink);
     font-weight: 600;
     text-decoration-line: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+    transition: color 160ms ease-out, text-decoration-thickness 160ms ease-out, text-underline-offset 160ms ease-out;
   }
 
   .quiet-link:hover {
     color: var(--ink);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
   }
 
   /* Pressed well: the one place a shadow and a border coexist (Honest Boundary). */
@@ -247,6 +281,12 @@
     box-shadow: var(--clay-press);
     color: var(--ink);
     font: 500 17px/1.4 var(--f-body), system-ui, sans-serif;
+    transition: border-color 160ms ease-out;
+  }
+
+  /* A darker edge says "you can type here" without leaving the pressed well. */
+  .field-input:hover:not(:focus, :disabled, [aria-invalid="true"]) {
+    border-color: var(--ink-3);
   }
 
   .field-input::placeholder {
@@ -290,6 +330,12 @@
     transition-duration: 150ms !important;
     animation-duration: 150ms !important;
     animation-iteration-count: 1 !important;
+  }
+
+  /* Hover and press keep their shadow change, but nothing moves. */
+  .btn,
+  .clay-lift {
+    translate: none !important;
   }
 }
 

@@ -1,0 +1,121 @@
+/*
+ * Stand-ins for illustrations that haven't been delivered yet (see manifest.ts).
+ * Plain CSS with an hm- prefix: CSS Modules don't work with this project's
+ * Turbopack rule (DESIGN.md › Implementation notes).
+ */
+
+.hm-art {
+  display: grid;
+  place-items: center;
+  margin-inline: auto;
+}
+
+.hm-art-groove {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  width: 78%;
+  height: 34%;
+  padding: 0 6%;
+  border-radius: 999px;
+  background: var(--sunken);
+  box-shadow: var(--clay-press);
+}
+
+.hm-art-stone {
+  width: 22%;
+  aspect-ratio: 1;
+  border-radius: 34%;
+  background: var(--raised);
+  box-shadow: 6px 6px 14px rgb(74 104 90 / 0.25), -5px -5px 12px rgb(255 255 255 / 0.9),
+    inset 1px 1px 2px rgb(255 255 255 / 0.8);
+}
+
+/* Reading: the stones rise one after another, like the brief's loading loop. */
+.hm-art-wave .hm-art-stone {
+  animation: hm-art-rise 2s var(--ease-out) infinite;
+}
+
+.hm-art-wave .hm-art-stone:nth-child(2) {
+  animation-delay: 0.25s;
+}
+
+.hm-art-wave .hm-art-stone:nth-child(3) {
+  animation-delay: 0.5s;
+}
+
+@keyframes hm-art-rise {
+  0%,
+  60%,
+  100% {
+    translate: 0 0;
+  }
+  30% {
+    translate: 0 -18%;
+    box-shadow: 9px 12px 18px rgb(74 104 90 / 0.28), -6px -6px 14px rgb(255 255 255 / 0.95),
+      inset 1px 1px 2px rgb(255 255 255 / 0.8);
+  }
+}
+
+/* Done: the middle stone carries a pine check mark. */
+.hm-art-settled .hm-art-stone:nth-child(2) {
+  display: grid;
+  place-items: center;
+}
+
+.hm-art-settled .hm-art-stone:nth-child(2)::after {
+  content: "";
+  width: 42%;
+  height: 22%;
+  margin-top: -8%;
+  border-left: 3px solid var(--pine);
+  border-bottom: 3px solid var(--pine);
+  rotate: -45deg;
+}
+
+/* Couldn't read / not available: the stones are still pressed in. */
+.hm-art-faded .hm-art-stone,
+.hm-art-tipped .hm-art-stone {
+  background: var(--ground);
+  box-shadow: var(--clay-press);
+}
+
+.hm-art-tipped .hm-art-stone:nth-child(3) {
+  background: var(--raised);
+  box-shadow: 6px 6px 14px rgb(74 104 90 / 0.25), -5px -5px 12px rgb(255 255 255 / 0.9);
+  rotate: 24deg;
+  translate: 12% -10%;
+  outline: 3px solid var(--copper);
+  outline-offset: -3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hm-art-wave .hm-art-stone {
+    animation: hm-art-fade 2s ease-in-out infinite;
+  }
+
+  .hm-art-wave .hm-art-stone:nth-child(2) {
+    animation-delay: 0.25s;
+  }
+
+  .hm-art-wave .hm-art-stone:nth-child(3) {
+    animation-delay: 0.5s;
+  }
+}
+
+@keyframes hm-art-fade {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@media (forced-colors: active) {
+  .hm-art-groove,
+  .hm-art-stone {
+    border: 1px solid CanvasText;
+  }
+}

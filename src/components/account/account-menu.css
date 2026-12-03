@@ -1,0 +1,68 @@
+/*
+ * Account menu popover (DESIGN.md › Navigation › Account menu). A paper sheet
+ * in the top layer, tethered under the avatar with CSS anchor positioning
+ * (popovertarget gives the implicit anchor). Plain CSS with an hm- prefix
+ * because CSS Modules are off.
+ */
+.hm-account-menu {
+  width: min(300px, calc(100vw - 32px));
+  margin: 0;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--paper);
+  box-shadow: var(--paper-shadow);
+  color: var(--ink);
+}
+
+/* Under the avatar, right edges aligned, flipping if it would overflow. */
+@supports (position-area: block-end) {
+  .hm-account-menu {
+    inset: auto;
+    margin-block-start: 10px;
+    position-area: block-end span-inline-start;
+    position-try-fallbacks: flip-block, flip-inline;
+  }
+}
+
+/* No anchor positioning: pin it under the nav's right end instead of the
+   popover default (centred in the viewport). */
+@supports not (position-area: block-end) {
+  .hm-account-menu {
+    position: fixed;
+    inset: 84px 16px auto auto;
+  }
+}
+
+/* Opens from the avatar: a short fade and drop, closing a little slower. */
+@media (prefers-reduced-motion: no-preference) {
+  .hm-account-menu {
+    opacity: 0;
+    translate: 0 -4px;
+    transition: opacity 0.15s ease-out, translate 0.15s ease-out, display 0.15s, overlay 0.15s;
+    transition-behavior: allow-discrete;
+  }
+
+  .hm-account-menu:popover-open {
+    opacity: 1;
+    translate: 0 0;
+    transition-duration: 0.1s;
+
+    @starting-style {
+      opacity: 0;
+      translate: 0 -4px;
+    }
+  }
+}
+
+/* While the menu is open the avatar stays pressed in, so you can see what it belongs to. */
+.hm-account-trigger:has(+ .hm-account-menu:popover-open) {
+  box-shadow: var(--clay-press);
+  translate: none;
+}
+
+@media (forced-colors: active) {
+  .hm-account-menu {
+    border-color: CanvasText;
+  }
+}

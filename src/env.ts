@@ -18,6 +18,14 @@ function readServerEnv() {
       AUTH_EMAIL_FROM: z.string().min(1).optional(),
       GOOGLE_CLIENT_ID: z.string().min(1).optional(),
       GOOGLE_CLIENT_SECRET: z.string().min(1).optional(),
+      // Optional: without it, AI features report "not available" (see src/lib/ai/client.ts).
+      OPENAI_API_KEY: z.string().min(1).optional(),
+      // Optional: without both, file uploads report "not available" (see src/lib/storage.ts).
+      IMAGEKIT_PRIVATE_KEY: z.string().min(1).optional(),
+      IMAGEKIT_URL_ENDPOINT: z.url({ protocol: /^https$/ }).optional(),
+      // Only needed against Inngest Cloud. Local development uses the Inngest dev server.
+      INNGEST_EVENT_KEY: z.string().min(1).optional(),
+      INNGEST_SIGNING_KEY: z.string().min(1).optional(),
     },
     experimental__runtimeEnv: process.env,
     emptyStringAsUndefined: true,

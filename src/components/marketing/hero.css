@@ -42,9 +42,9 @@
   flex-wrap: wrap;
   align-items: flex-end;
   gap: 14px;
-  /* Above the board layer so the form always receives clicks. */
+  /* Above the board, and above .hm-alt so the open role list covers it. */
   position: relative;
-  z-index: 1;
+  z-index: 2;
 }
 
 .hm-field {
@@ -111,6 +111,11 @@
   font-weight: 500;
   color: var(--ink-2);
   font-variant-numeric: tabular-nums;
+}
+
+.hm-stone-art {
+  width: 56px;
+  flex: none;
 }
 
 .hm-well {
@@ -185,35 +190,8 @@
   color: var(--on-dark);
 }
 
-.hm-screen {
-  position: relative;
-  height: 132px;
-  display: grid;
-  place-items: center;
-  border-radius: 24px;
-  background: var(--stage);
-  box-shadow: inset 4px 4px 12px rgb(0 0 0 / 0.4);
-}
-
-.hm-orb {
-  width: 76px;
-  height: 76px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 32% 30% in oklab, #e9fff5, var(--mint) 45%, #3e9c7c);
-}
-
-.hm-lock-key {
-  position: absolute;
-  right: 12px;
-  bottom: 12px;
-  width: 40px;
-  height: 40px;
-  display: grid;
-  place-items: center;
-  border-radius: 14px;
-  background: var(--pine-key);
-  box-shadow: var(--clay-dark-key);
-  color: var(--mint);
+.hm-stage-art {
+  margin-inline: auto;
 }
 
 .hm-stage-title {
@@ -302,6 +280,10 @@
 
   .hm-bar {
     max-width: 120px;
+  }
+
+  .hm-stone-art {
+    width: 48px;
   }
 
   .hm-cap,

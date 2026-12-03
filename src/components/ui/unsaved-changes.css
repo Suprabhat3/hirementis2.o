@@ -1,0 +1,56 @@
+/*
+ * "Leave without saving?" modal. A paper sheet over a dimmed page: it is
+ * text and a choice, not a clay object. Plain CSS with an hm- prefix because
+ * CSS Modules are off.
+ */
+.hm-leave-dialog {
+  width: min(460px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 28px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--paper);
+  box-shadow: var(--paper-shadow);
+  color: var(--ink);
+}
+
+/* Keep scrolling inside the dialog and over the backdrop off the page behind. */
+.hm-leave-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+.hm-leave-dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: rgb(17 36 29 / 0.32);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hm-leave-dialog[open] {
+    animation: hm-leave-in 160ms ease-out;
+  }
+
+  .hm-leave-dialog[open]::backdrop {
+    animation: hm-leave-fade 160ms ease-out;
+  }
+}
+
+@keyframes hm-leave-in {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+
+@keyframes hm-leave-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (forced-colors: active) {
+  .hm-leave-dialog {
+    border-color: CanvasText;
+  }
+}

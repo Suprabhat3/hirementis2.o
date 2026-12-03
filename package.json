@@ -13,20 +13,26 @@
     "db:validate": "prisma validate",
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
-    "db:studio": "prisma studio"
+    "db:studio": "prisma studio",
+    "dev:inngest": "pnpm dlx inngest-cli@latest dev --no-discovery -u http://localhost:3000/api/inngest"
   },
   "dependencies": {
     "@hugeicons/core-free-icons": "^4.4.0",
     "@hugeicons/react": "^1.1.10",
+    "@imagekit/nodejs": "^7.15.0",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
     "@t3-oss/env-nextjs": "^0.13.11",
     "better-auth": "^1.7.29",
+    "inngest": "^4.27.0",
+    "mammoth": "^1.13.0",
     "next": "16.4.6",
+    "openai": "^7.69.0",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-email": "^6.11.17",
     "resend": "^6.41.0",
+    "unpdf": "^2.2.3",
     "zod": "^4.6.7"
   },
   "devDependencies": {

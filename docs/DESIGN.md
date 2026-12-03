@@ -369,7 +369,8 @@ One component for modules, tasks and gates: `state: 'done' | 'current' | 'waitin
 - **Controls:** `role="toolbar"` with dark keys (Key Pine, 52×52, radius 18). Toggles use `aria-pressed` and turn mint when on. **End interview** is the coral key, with text.
 
 ### Navigation
-- **Marketing:** a floating raised pill nav (Clay 1), sticky at 16px. It holds the logo, then the links in Ink 2 600 15px, then a **secondary** CTA ("Start free"), because the hero owns the pine button. Only link to sections that exist: until the sections after the hero are built, the only link is "Sign in". Below 980px the section links collapse; "Sign in" stays.
+- **Marketing:** a floating raised pill nav (Clay 1), sticky at 16px. It holds the logo, then the links in Ink 2 600 15px, then a **secondary** CTA ("Start free"), because the hero owns the pine button. Only link to sections that exist: until the sections after the hero are built, the only link is "Sign in". Below 980px the section links collapse; "Sign in" stays. **Signed in**, "Sign in" and "Start free" are replaced by a clay "Go to dashboard" (or "Finish setting up" before onboarding is done) and the account avatar.
+- **Account menu (`AccountMenu`):** a raised round avatar (Google photo, else initials on Mint Wash) with a small chevron. It opens a **paper** popover under it: name and email, then Dashboard and Edit profile, then Sign out. It is a native `popover` of links (navigation, not an ARIA menu), placed with CSS anchor positioning. The avatar stays pressed while the menu is open. Used in the marketing nav and the app header.
 - **App:** a top bar or side menu on the ground. The active item is a raised pill with `aria-current="page"`; the others are plain Ink 2 text.
 
 ### Auth pages (sign-up, verify email, sign-in, reset password)
@@ -383,6 +384,28 @@ Built in `src/app/(auth)/`; shared pieces in `src/components/auth/`. Auth is an 
 - **Messages:** form-level errors are a Copper Wash block with a 2px copper border, an alert icon and `role="alert"`. Confirmations ("Email verified. Sign in to…") are a Mint Wash block with `role="status"`. Field errors follow the Inputs rule. Every error names the fix ("Use at least 12 characters. You have 9.").
 - **Pending:** the submit stays pine but turns pressed (`aria-busy`), with a spinning loader and a verb ("Creating your account…"). Plain disabled buttons go pressed-in on ground.
 - **Redirects:** `next` is honoured only for same-origin paths (`safeNext`). The default after sign-in is `/dashboard`.
+
+### Onboarding wizard
+Built in `src/app/onboarding/`; shared pieces in `src/components/onboarding/`. An Operate surface, but the first one after sign-up, so it carries the brand's illustrations.
+- **Frame:** focused and full screen, with no app navigation. The logo sits top-left and the step path top-right (`OnboardingProgress`): stones in a pressed groove, ending at a locked stage pill, "Your path". Done stones are raised with a pine check and link back. The current stone is raised with a 2px pine outline (the One Pine variant, because the submit button is the pine). Below 640px only the current stone shows its label.
+- **Steps:** About you, then Your resume, then Review. `User.onboardingStep` counts finished steps. Opening a later step sends people back to the one they're on; going back is always allowed. The target role and the skill quiz join after Phase 3 and 4.
+- **Step layout (`StepFrame`):** a Headline and a one-line intro, then the form on the ground (max 520px). From 980px the step's illustration sits in a right column; below that it is left out. Review is wide (880px) with the illustration beside the heading.
+- **Choice cards** ("Which fits you best?"): radio cards are pressed when unselected, and raised with a pine outline and a check when selected.
+- **Resume import:** one pressed well (radius 32) holds every state: idle (a drop target, with "Upload a resume" as the pine), uploading and reading (a looping illustration with a polite status line), done (moves on to review by itself after a beat), and failed (an illustration, a copper notice, then "Fill it in by hand" as the pine and "Try another file"). Every state offers typing by hand.
+- **Review:** the profile is one **paper** sheet, because it is long text. Sections are split by Line rules, not cards. Actions on paper are flat pine-ink text buttons, never raised clay. Each entry is a summary line with Edit and Remove, and opens to its fields when new, edited or invalid. Dates use a month select plus a year field, not `type="month"`. Save sits in a sticky bar on the ground below the sheet.
+- **Target role search box (`RoleCombobox`):** used on the landing hero and in About you. It is an editable ARIA combobox on a pressed well with a leading search icon. When empty, it opens a **paper** list of popular roles grouped under "Popular in tech" and "Other fields" (`src/modules/onboarding/roles.ts`). Typing filters the list, including other names for each role ("sde", "ml"). The last option, "Use "…" as my role", lets people keep any role. The highlighted option is Mint Wash. A role picked from the list shows a pine check. The hint sits above the box so the list never covers it.
+- **Step path links:** every step that can be opened is a link, wherever you are: finished steps (pine check) and the next step to do (raised, numbered, pressed number well). Steps beyond that are flat Ink 3 and read "(not yet)" to screen readers. A finished step you return to keeps its check while it is the current stone.
+- **Editing later:** once onboarding is done, the same three steps edit the profile, and every stone is open. A "Back to dashboard" link sits beside the logo. About you offers "Save and continue" (pine, on to the resume step) and "Save and go to dashboard" (clay). The resume step becomes "Update from a newer resume", with "Skip to review" instead of "Fill it in by hand". A new upload opens Review filled from that resume ("Check your new resume"), which says that saving replaces the current profile. Review's "Save changes" returns to the dashboard.
+- **Unsaved changes (`UnsavedChangesGuard`):** About you and Review ask before leaving with edits not yet saved. A same-site link (step stones, "Back to …", the logo) opens a modal paper `<dialog>`, "Leave without saving?". "Keep editing" is the focused pine, and "Leave without saving" is clay. Esc keeps editing. Reloading or closing the tab uses the browser's own prompt. Review opened with a new resume while editing counts as unsaved before any edit. Saving never asks.
+
+### Dashboard profile summary
+Until the path exists (Phase 3), the dashboard shows what onboarding saved, so people can see it is kept. On the left is a clay **Aiming for** card: the role as a headline, then flat label–value rows for status, location and experience, then an edit link. Below it sits the locked **Your path** stone in dark stage clay. On the right, the profile is one **paper** sheet that reads like a résumé, with sections split by Line rules. Each entry gets one summary line and its dates in Ink 3. Empty sections offer a flat "Add …" link to that section of Review. If every section is empty, the sheet shows the `empty-fill-by-hand` illustration with a single "Add to my profile" link. The view has no pine button: the next real action (building the path) is not ready yet.
+
+### Illustrations
+- Generated clay illustrations and loops come from the briefs in `docs/assets/` (style rules in `docs/assets/README.md`). They are always decorative (`alt=""`); the text next to them carries the meaning.
+- Use `<Illustration name="…" />` from `src/components/art/`. Each asset is listed in `manifest.ts` with `ready: false` until its file is in `public/illustrations/`. Until then it draws a geometric clay stand-in (stones in a groove), never a fake drawing.
+- Animations are animated WebP inside `<picture>`, with a still poster for `prefers-reduced-motion`. Don't use GIF.
+- When a new surface needs imagery, write or extend a brief in `docs/assets/` before building, so the asset team can work in parallel.
 
 ### Browser surfaces
 Theme the parts the browser draws:
@@ -404,10 +427,12 @@ Theme the parts the browser draws:
   | Motion | Timing | What happens |
   |---|---|---|
   | press | 120ms ease-out | The shadow collapses into Pressed |
-  | lift | 160ms ease-out | Clay 1 → Clay 1 hover |
+  | lift | 160ms ease-out | Clay 1 → Clay 1 hover, and the object rises 2px. Every raised clay control lifts on hover (`.btn`, `.clay-lift`); pressing sinks it 1px into Pressed. Only under `(hover: hover)`, so taps don't leave things lifted |
   | rise | 240ms cubic-bezier(.2,.8,.2,1) | Pressed → raised, when a stone unlocks; on the landing hero, done stones rise once on load, in path order |
   | earn | 320ms, once | Scale 1 → 1.06 → 1 |
   | panel enter | 200ms | Fade plus an 8px move |
+
+  Other hovers: text links thicken their underline; flat actions on paper get a Mint Wash (pine) or Paper Tint (quiet) fill; pressed wells (inputs) darken their border to Ink 3; unselected choice cards half-rise toward raised. Nothing interactive is without a hover state.
 
   Under `prefers-reduced-motion: reduce`, replace every move with a 150ms fade. Content is always visible by default and never hidden while waiting for an animation.
 - **Do** label demonstration data "Sample" wherever a visitor could take it for real.
@@ -453,3 +478,4 @@ The designs use labelled placeholders until these arrive. Deliver SVG for anythi
 5. **The landing hero board:** an optional rendered clay board (groove plus stones) at 1440×820, with transparent areas where live stones and the stage sit on top. Without it, the coded SVG board is the design.
 6. **Social/OG image:** 1200×630, showing the board and the tagline.
 7. **Empty-state spot illustrations:** no resume yet, no path yet, no reports yet. One clay object each, not scenes with people.
+8. **Onboarding illustrations and loops:** delivered 2026-12-03 and in use, see `docs/assets/onboarding.md`. New requests go in `docs/assets/` as briefs.

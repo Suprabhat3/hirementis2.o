@@ -1,9 +1,11 @@
 import type { CSSProperties, ReactNode } from "react";
-import Form from "next/form";
 import Link from "next/link";
-import { ArrowRight02Icon, FireIcon, LockIcon, Tick02Icon } from "@hugeicons/core-free-icons";
+import { ArrowRight02Icon, FireIcon, LockIcon } from "@hugeicons/core-free-icons";
 
+import { Illustration } from "@/components/art/illustration";
+import { RoleCombobox } from "@/components/onboarding/role-combobox";
 import { Icon } from "@/components/ui/icon";
+import { startWithRole } from "@/modules/onboarding/start";
 import "./hero.css";
 
 /** Class names from hero.css (prefixed, because CSS Modules are off; see that file). */
@@ -18,15 +20,14 @@ const styles = {
   groove: "hm-groove",
   cap: "hm-cap",
   stone: "hm-stone",
+  stoneArt: "hm-stone-art",
   well: "hm-well",
   now: "hm-now",
   bar: "hm-bar",
   wait: "hm-wait",
   streak: "hm-streak",
   stage: "hm-stage",
-  screen: "hm-screen",
-  orb: "hm-orb",
-  lockKey: "hm-lock-key",
+  stageArt: "hm-stage-art",
   stageTitle: "hm-stage-title",
   stageText: "hm-stage-text",
   rises: "hm-rises",
@@ -49,11 +50,13 @@ function Stone({
   variant,
   style,
   well,
+  illustration,
   children,
 }: {
   variant: "done" | "now" | "wait";
   style: CSSProperties;
   well?: ReactNode;
+  illustration?: "hero-resume" | "hero-skill-map";
   children: ReactNode;
 }) {
   const className = [
@@ -66,6 +69,7 @@ function Stone({
     .join(" ");
   return (
     <div className={className} style={style} aria-current={variant === "now" ? "step" : undefined}>
+      {illustration ? <Illustration name={illustration} className={styles.stoneArt} loading="lazy" /> : null}
       {well ? <span className={styles.well}>{well}</span> : null}
       {children}
     </div>
@@ -75,7 +79,8 @@ function Stone({
 /**
  * Landing hero, "The Board": the whole preparation path as one clay board,
  * with the interview as its last, locked stone. All path data is a labelled
- * sample. The role form starts sign-up with the role carried along.
+ * sample. The role form starts sign-up with the role carried along, or, when
+ * signed in, saves the role and carries on (startWithRole).
  */
 export function Hero() {
   return (
@@ -88,23 +93,13 @@ export function Hero() {
         feedback, confidence analysis, and curated industry questions.
       </p>
 
-      <Form action="/sign-up" className={styles.start}>
-        <label className={styles.field}>
-          <span className="field-label">Your target role</span>
-          <input
-            className="field-input"
-            type="text"
-            name="role"
-            placeholder="e.g. Backend developer"
-            autoComplete="organization-title"
-            maxLength={80}
-            required
-          />
-        </label>
+      {/* A server action, so signed-in visitors save the role instead of signing up again. */}
+      <form action={startWithRole} className={styles.start}>
+        <RoleCombobox id="hero-role" name="role" label="Your target role" required className={styles.field} />
         <button className="btn btn-pine" type="submit">
           Build my path <Icon icon={ArrowRight02Icon} aria-hidden="true" />
         </button>
-      </Form>
+      </form>
       <p className={styles.alt}>
         Have a job post?{" "}
         <Link className="quiet-link" href="/sign-up?source=job-post">
@@ -129,10 +124,10 @@ export function Hero() {
         <p className={styles.cap} style={at("5.8%", 492)}>
           Sample path · Backend developer
         </p>
-        <Stone variant="done" style={at("5.8%", 540, 0)} well={<Icon icon={Tick02Icon} />}>
+        <Stone variant="done" style={at("5.8%", 540, 0)} illustration="hero-resume">
           Resume<small>Done</small>
         </Stone>
-        <Stone variant="done" style={at("20.8%", 536, 120)} well={<Icon icon={Tick02Icon} />}>
+        <Stone variant="done" style={at("20.8%", 536, 120)} illustration="hero-skill-map">
           Skill map<small>Done · +40 XP</small>
         </Stone>
         <span className={`clay-pill ${styles.streak}`} style={at("21%", 690)}>
@@ -154,12 +149,7 @@ export function Hero() {
         </Stone>
 
         <div className={`${styles.stage} on-dark`}>
-          <div className={styles.screen}>
-            <span className={styles.orb} />
-            <span className={styles.lockKey}>
-              <Icon icon={LockIcon} />
-            </span>
-          </div>
+          <Illustration name="interview-stage" className={styles.stageArt} />
           <p className={styles.stageTitle}>Module interview</p>
           <p className={styles.stageText}>Opens after 3 more stones, so you never walk in cold.</p>
         </div>

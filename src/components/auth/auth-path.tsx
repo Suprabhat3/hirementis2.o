@@ -1,6 +1,7 @@
 import { Suspense, type ReactNode } from "react";
-import { LockIcon, Tick02Icon } from "@hugeicons/core-free-icons";
+import { Tick02Icon } from "@hugeicons/core-free-icons";
 
+import { Illustration } from "@/components/art/illustration";
 import { Icon } from "@/components/ui/icon";
 import { TargetRoleMeta } from "./target-role-meta";
 
@@ -44,20 +45,20 @@ function StepStone({ index, state, children }: { index: number; state: StepState
 export function AuthPath({ current }: { current: 0 | 1 }) {
   return (
     <section aria-labelledby="auth-path-title" className="mx-auto w-full max-w-[460px] min-[980px]:mx-0">
-      <h2 id="auth-path-title" className="text-[22px] leading-[1.2] font-bold tracking-[-0.015em] text-ink">
-        What happens next
-      </h2>
-      <p className="mt-2 max-w-[44ch] text-[15px] text-ink-2">
-        Every path starts with these three stones. The interview is the last one, and it opens only
-        when you have done the work before it.
-      </p>
+      <div className="grid grid-cols-[minmax(0,1fr)_5.5rem] items-center gap-2 sm:grid-cols-[minmax(0,1fr)_8rem] sm:gap-4">
+        <div>
+          <h2 id="auth-path-title" className="text-[22px] leading-[1.2] font-bold tracking-[-0.015em] text-ink">
+            What happens next
+          </h2>
+          <p className="mt-2 text-[15px] text-ink-2">
+            Every path starts with these three stones. The interview is the last one, and it opens only
+            when you have done the work before it.
+          </p>
+        </div>
+        <Illustration name="auth-path-start" loading="lazy" />
+      </div>
 
-      <ol className="relative mt-7 grid gap-4">
-        {/* The pressed groove the stones sit in. */}
-        <span
-          aria-hidden="true"
-          className="absolute top-8 bottom-24 left-[24px] w-6 rounded-full bg-sunken shadow-clay-press"
-        />
+      <ol className="relative mt-7 grid gap-4 before:absolute before:top-8 before:bottom-24 before:left-6 before:w-6 before:rounded-full before:bg-sunken before:shadow-clay-press">
         {STEPS.map((label, index) => {
           const state = stateFor(index, current);
           const meta =
@@ -78,15 +79,12 @@ export function AuthPath({ current }: { current: 0 | 1 }) {
           );
         })}
         <li className="on-dark relative flex items-center gap-4 rounded-stone bg-pine-deep p-5 text-on-dark shadow-clay-dark forced-colors:border forced-colors:border-[CanvasText]">
-          <span className="relative grid size-16 shrink-0 place-items-center rounded-tile bg-stage shadow-[inset_4px_4px_12px_rgb(0_0_0/0.4)]">
-            <span className="size-10 rounded-full bg-[radial-gradient(circle_at_32%_30%_in_oklab,#e9fff5,var(--mint)_45%,#3e9c7c)]" />
+          <span className="w-20 shrink-0 sm:w-24">
+            <Illustration name="interview-stage" loading="lazy" />
           </span>
           <span className="flex min-w-0 flex-col">
             <span className="font-display text-lg leading-tight font-bold tracking-[-0.015em]">Module interview</span>
             <span className="text-[14px] text-on-dark-muted">A live AI mock interview. Opens when your path is done.</span>
-          </span>
-          <span className="ml-auto grid size-10 shrink-0 place-items-center rounded-[14px] bg-pine-key text-mint shadow-[var(--clay-dark-key)]">
-            <Icon icon={LockIcon} aria-label="Locked" />
           </span>
         </li>
       </ol>
