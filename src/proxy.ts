@@ -29,7 +29,7 @@ export const config = {
     "/dashboard/:path*",
     "/profile/:path*",
     "/goals/:path*",
-    "/paths/:path*",
+    "/roadmap/:path*",
     "/interviews/:path*",
     "/resume/:path*",
     "/achievements/:path*",

@@ -14,22 +14,16 @@ enum UserRole {
   ADMIN
 }
 
-enum ContentSource {
-  CURATED
-  GENERATED
-}
-
-enum ReviewStatus {
-  UNREVIEWED
-  APPROVED
-  REJECTED
-  MERGED
+// Paid plans are added after the MVP. Limits per plan live in code
+// (src/modules/credits/plans.ts), not in the database.
+enum Plan {
+  FREE
 }
 
 enum SkillSource {
   RESUME
   SELF
-  ASSESSMENT
+  ROADMAP
   TASK
   INTERVIEW
 }
@@ -39,35 +33,74 @@ enum GoalType {
   JOB_DESCRIPTION
 }
 
-enum PathStatus {
-  GENERATING
+enum RoadmapStatus {
+  PLANNING
   ACTIVE
   COMPLETED
   ARCHIVED
   FAILED
 }
 
-enum ModuleStatus {
+enum ItemStatus {
   LOCKED
-  UNLOCKED
+  AVAILABLE
   IN_PROGRESS
   COMPLETED
+  SKIPPED
+}
+
+enum ModuleLevel {
+  FOUNDATION
+  CORE
+  ADVANCED
+}
+
+// OUTLINE: planned, content not written yet. READY: written and checked.
+// RETIRED: replaced by a newer version; kept so old progress still resolves.
+enum ContentStatus {
+  OUTLINE
+  READY
+  RETIRED
+}
+
+enum UnitType {
+  LESSON
+  QUIZ
+  FLASHCARDS
 }
 
 enum TaskType {
   LESSON
   QUIZ
+  FLASHCARDS
   WRITTEN
   PROJECT
-  FLASHCARDS
+  PRACTICE
 }
 
 enum TaskStatus {
-  LOCKED
   TODO
   IN_PROGRESS
   COMPLETED
   SKIPPED
+}
+
+enum CreditKind {
+  ROADMAP
+  INTERVIEW
+}
+
+// RESERVED → CHARGED, or RESERVED → REFUNDED. Never anything else.
+enum CreditStatus {
+  RESERVED
+  CHARGED
+  REFUNDED
+}
+
+enum RefundReason {
+  FAILED // generation failed, or the call dropped on our side or the provider's
+  ENDED_EARLY // the user ended an interview before it was charged (once per window)
+  STALE // a reservation that was never settled
 }
 
 enum InterviewType {
@@ -165,8 +198,10 @@ model User {
   name            String
   image           String?
   role            UserRole           @default(USER)
+  plan            Plan               @default(FREE)
   timezone        String             @default("UTC")
   onboardingStep  Int                @default(0)
+  // Also the anchor of the rolling 30-day credit window.
   createdAt       DateTime           @default(now())
   updatedAt       DateTime           @updatedAt
   profile         Profile?
@@ -175,10 +210,10 @@ model User {
   accounts        Account[]
   resumeUploads   ResumeUpload[]
   skills          UserSkill[]
-  assessments     Assessment[]
   jobDescriptions JobDescription[]
   goals           Goal[]
-  learningPaths   LearningPath[]
+  roadmaps        Roadmap[]
+  creditUses      CreditUse[]
   taskAttempts    TaskAttempt[]
   xpEvents        XpEvent[]
   badges          UserBadge[]
@@ -196,9 +231,10 @@ model Profile {
   currentStatus   String? // student | working | switching
   yearsExperience Float?
   links           Json? // github, linkedin, portfolio
-  // Skills as the user wrote them (resume or manual). Matched to Skill rows in Phase 3.
+  // Skills in the user's own words (resume or manual). Read as free text by
+  // roadmap planning; never matched to a shared catalogue.
   skillNames      String[]        @default([])
-  // The role typed on the landing page or in onboarding, before it becomes a Goal.
+  // The role typed on the landing page or in onboarding. Prefills a new Goal.
   targetRoleText  String?
   experiences     Experience[]
   educations      Education[]
@@ -274,100 +310,26 @@ model ResumeUpload {
   @@index([userId, createdAt])
 }
 
-// ---------- Taxonomy ----------
-model Domain {
-  id     String        @id @default(cuid())
-  slug   String        @unique
-  name   String
-  source ContentSource @default(CURATED)
-  roles  Role[]
-}
-
-model Role {
-  id           String                       @id @default(cuid())
-  domainId     String
-  slug         String                       @unique
-  title        String
-  description  String?
-  source       ContentSource                @default(GENERATED)
-  reviewStatus ReviewStatus                 @default(UNREVIEWED)
-  usageCount   Int                          @default(0)
-  embedding    Unsupported("vector(1536)")?
-  skills       RoleSkill[]
-  domain       Domain                       @relation(fields: [domainId], references: [id], onDelete: Restrict)
-  goals        Goal[]
-  resumes      Resume[]
-
-  @@index([domainId])
-  @@index([reviewStatus, source])
-}
-
-model Skill {
-  id              String                       @id @default(cuid())
-  slug            String                       @unique
-  name            String
-  aliases         String[]                     @default([])
-  category        String?
-  description     String?
-  source          ContentSource                @default(GENERATED)
-  reviewStatus    ReviewStatus                 @default(UNREVIEWED)
-  embedding       Unsupported("vector(1536)")?
-  prerequisites   SkillPrerequisite[]          @relation("skill")
-  requiredBy      SkillPrerequisite[]          @relation("prereq")
-  roles           RoleSkill[]
-  userSkills      UserSkill[]
-  jobDescriptions JobDescriptionSkill[]
-  pathModules     PathModule[]
-  taskContents    TaskContent[]
-  questionBanks   InterviewQuestionBank[]
-  feedbackItems   FeedbackItem[]
-
-  @@index([reviewStatus, source])
-}
-
-model SkillPrerequisite {
-  skillId        String
-  prerequisiteId String
-  skill          Skill  @relation("skill", fields: [skillId], references: [id], onDelete: Cascade)
-  prerequisite   Skill  @relation("prereq", fields: [prerequisiteId], references: [id], onDelete: Cascade)
-
-  @@id([skillId, prerequisiteId])
-  @@index([prerequisiteId])
-}
-
-model RoleSkill {
-  roleId      String
-  skillId     String
-  targetLevel Int // 1-5
-  weight      Float  @default(1)
-  role        Role   @relation(fields: [roleId], references: [id], onDelete: Cascade)
-  skill       Skill  @relation(fields: [skillId], references: [id], onDelete: Restrict)
-
-  @@id([roleId, skillId])
-  @@index([skillId])
-}
-
-// ---------- User skills ----------
+// ---------- User skills (personal, free text) ----------
 model UserSkill {
   id         String          @id @default(cuid())
   userId     String
-  skillId    String
+  name       String // as the user or the AI wrote it
+  key        String // lower-cased, trimmed name; what upserts match on
   level      Float // 0-5
   confidence Float // 0-1
   updatedAt  DateTime        @updatedAt
   evidence   SkillEvidence[]
   user       User            @relation(fields: [userId], references: [id], onDelete: Cascade)
-  skill      Skill           @relation(fields: [skillId], references: [id], onDelete: Restrict)
 
-  @@unique([userId, skillId])
-  @@index([skillId])
+  @@unique([userId, key])
 }
 
 model SkillEvidence {
   id          String      @id @default(cuid())
   userSkillId String
   source      SkillSource
-  refId       String? // task attempt / interview / assessment id
+  refId       String? // roadmap / task attempt / interview id
   delta       Float
   note        String?
   createdAt   DateTime    @default(now())
@@ -376,138 +338,188 @@ model SkillEvidence {
   @@index([userSkillId, createdAt])
 }
 
-model Assessment {
-  id        String   @id @default(cuid())
-  userId    String
-  goalId    String?
-  questions Json
-  answers   Json?
-  result    Json?
-  createdAt DateTime @default(now())
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  goal      Goal?    @relation(fields: [goalId], references: [id], onDelete: SetNull)
-
-  @@index([userId, createdAt])
-  @@index([goalId])
-}
-
-// ---------- Goals, JDs, paths ----------
+// ---------- Goals & job descriptions ----------
 model JobDescription {
-  id         String                @id @default(cuid())
+  id         String             @id @default(cuid())
   userId     String
   company    String?
   title      String?
   rawText    String
-  parsed     Json?
-  status     JobStatus             @default(PENDING)
-  skills     JobDescriptionSkill[]
-  createdAt  DateTime              @default(now())
-  user       User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  parsed     Json? // includes the skills the JD asks for
+  status     JobStatus          @default(PENDING)
+  createdAt  DateTime           @default(now())
+  user       User               @relation(fields: [userId], references: [id], onDelete: Cascade)
   goals      Goal[]
   interviews InterviewSession[]
-  resumes    Resume[]
 
   @@unique([id, userId])
   @@index([userId, createdAt])
 }
 
-model JobDescriptionSkill {
-  jobDescriptionId String
-  skillId          String
-  targetLevel      Int
-  importance       Float // required vs preferred
-  jobDescription   JobDescription               @relation(fields: [jobDescriptionId], references: [id], onDelete: Cascade)
-  skill            Skill                        @relation(fields: [skillId], references: [id], onDelete: Restrict)
-  embedding        Unsupported("vector(1536)")?
-
-  @@id([jobDescriptionId, skillId])
-  @@index([skillId])
-}
-
+// What the user is preparing for, in their own words. Never mapped to a template.
 model Goal {
   id               String             @id @default(cuid())
   userId           String
   type             GoalType
-  roleId           String?
+  targetRole       String
   jobDescriptionId String?
+  targetDate       DateTime?          @db.Date
+  hoursPerWeek     Int?
+  notes            String? // company, constraints, what they feel weak at
+  // The quick check: questions written for this user and their answers
+  // (src/lib/ai/schemas/roadmap.ts › QuickCheckRecord). Read by roadmap.assess.
+  quickCheck       Json?
   isActive         Boolean            @default(true)
   readiness        Float              @default(0)
   createdAt        DateTime           @default(now())
-  paths            LearningPath[]
+  updatedAt        DateTime           @updatedAt
   user             User               @relation(fields: [userId], references: [id], onDelete: Cascade)
-  role             Role?              @relation(fields: [roleId], references: [id], onDelete: Restrict)
   jobDescription   JobDescription?    @relation(fields: [jobDescriptionId, userId], references: [id, userId], onDelete: Cascade)
-  assessments      Assessment[]
+  roadmaps         Roadmap[]
   interviews       InterviewSession[]
+  resumes          Resume[]
 
   @@unique([id, userId])
   @@unique([userId], map: "Goal_one_active_per_user", where: { isActive: true })
   @@index([userId, createdAt])
-  @@index([roleId])
   @@index([jobDescriptionId, userId])
 }
 
-model LearningPath {
-  id        String       @id @default(cuid())
-  userId    String
-  goalId    String
+// ---------- Module library (shared, grown on demand) ----------
+// Shared by every user, so it never holds anything personal.
+model LibraryModule {
+  id           String                       @id @default(cuid())
+  slug         String                       @unique
+  title        String
+  summary      String
+  level        ModuleLevel
+  tags         String[]                     @default([])
+  parentId     String?
+  order        Int                          @default(0) // among siblings
+  outline      Json // topics, outcomes, planned units
+  status       ContentStatus                @default(OUTLINE)
+  promptVer    String
+  embedding    Unsupported("vector(1536)")?
+  usageCount   Int                          @default(0)
+  createdAt    DateTime                     @default(now())
+  parent       LibraryModule?               @relation("tree", fields: [parentId], references: [id], onDelete: Restrict)
+  children     LibraryModule[]              @relation("tree")
+  units        LibraryUnit[]
+  roadmapItems RoadmapItem[]
+
+  @@index([parentId])
+}
+
+model LibraryUnit {
+  id        String        @id @default(cuid())
+  moduleId  String
+  type      UnitType
+  order     Int
   title     String
-  status    PathStatus   @default(GENERATING)
-  progress  Float        @default(0)
-  modules   PathModule[]
-  createdAt DateTime     @default(now())
-  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
-  goal      Goal         @relation(fields: [goalId, userId], references: [id, userId], onDelete: Cascade)
+  content   Json? // null until the first user opens the module
+  status    ContentStatus @default(OUTLINE)
+  promptVer String?
+  createdAt DateTime      @default(now())
+  module    LibraryModule @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  tasks     Task[]
+
+  @@unique([moduleId, order])
+}
+
+// Every duplicate check when a plan proposes a new module (IMPLEMENTATION_PLAN.md § 5.5),
+// so the 0.90 / 0.80 thresholds can be tuned on real data.
+enum DedupeDecision {
+  REUSED // similarity ≥ 0.90: the existing module was used
+  AI_SAME // 0.80–0.90 and library.dedupe said it's the same: reused
+  AI_DIFFERENT // 0.80–0.90 and library.dedupe said it's different: created
+  CREATED // below 0.80 (or an empty library): created
+}
+
+model LibraryDecision {
+  id            String         @id @default(cuid())
+  proposedTitle String
+  nearestId     String? // the closest existing module, if any
+  similarity    Float? // cosine similarity to it
+  decision      DedupeDecision
+  moduleId      String // the module that was used in the end
+  roadmapId     String?
+  createdAt     DateTime       @default(now())
+
+  @@index([createdAt])
+}
+
+// ---------- Personal roadmap ----------
+model Roadmap {
+  id            String        @id @default(cuid())
+  userId        String
+  goalId        String
+  title         String
+  summary       String?
+  status        RoadmapStatus @default(PLANNING)
+  assessment    Json? // the skill snapshot it was planned from (SkillSnapshot)
+  // Phase titles, fit-to-time and what was skipped and why (RoadmapPlanRecord).
+  plan          Json?
+  // Why planning failed, in words the UI can show. Set with status FAILED.
+  failureReason String?
+  progress      Float         @default(0)
+  promptVer     String
+  // A rebuild archives this roadmap's predecessor and points back to it.
+  rebuiltFromId String?       @unique
+  createdAt     DateTime      @default(now())
+  completedAt   DateTime?
+  user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  goal          Goal          @relation(fields: [goalId, userId], references: [id, userId], onDelete: Cascade)
+  rebuiltFrom   Roadmap?      @relation("rebuild", fields: [rebuiltFromId], references: [id], onDelete: SetNull)
+  rebuiltAs     Roadmap?      @relation("rebuild")
+  items         RoadmapItem[]
 
   @@index([userId, status])
   @@index([goalId, userId])
 }
 
-model PathModule {
-  id          String             @id @default(cuid())
-  pathId      String
-  skillId     String
-  order       Int
-  title       String
-  status      ModuleStatus       @default(LOCKED)
-  completedAt DateTime?
-  tasks       Task[]
-  path        LearningPath       @relation(fields: [pathId], references: [id], onDelete: Cascade)
-  skill       Skill              @relation(fields: [skillId], references: [id], onDelete: Restrict)
-  interviews  InterviewSession[]
+model RoadmapItem {
+  id              String             @id @default(cuid())
+  roadmapId       String
+  libraryModuleId String
+  phase           Int
+  order           Int
+  why             String // tied to this user's background
+  focus           Json? // skipped child modules or units, topics to emphasise
+  estHours        Float?
+  dependsOn       String[]           @default([]) // other item ids in this roadmap
+  optional        Boolean            @default(false)
+  status          ItemStatus         @default(LOCKED)
+  addedBy         String             @default("plan") // plan | adapt
+  startedAt       DateTime?
+  completedAt     DateTime?
+  roadmap         Roadmap            @relation(fields: [roadmapId], references: [id], onDelete: Cascade)
+  libraryModule   LibraryModule      @relation(fields: [libraryModuleId], references: [id], onDelete: Restrict)
+  tasks           Task[]
+  interviews      InterviewSession[]
 
-  @@unique([pathId, order])
-  @@index([skillId])
+  @@unique([roadmapId, order])
+  @@index([libraryModuleId])
 }
 
-model TaskContent {
-  id         String   @id @default(cuid())
-  skillId    String
-  type       TaskType
-  difficulty Int
-  content    Json
-  promptVer  String
-  createdAt  DateTime @default(now())
-  skill      Skill    @relation(fields: [skillId], references: [id], onDelete: Restrict)
-  tasks      Task[]
-
-  @@unique([skillId, type, difficulty])
-}
-
+// Either a shared library unit (libraryUnitId) or a personal task (content).
 model Task {
-  id        String        @id @default(cuid())
-  moduleId  String
-  contentId String
-  order     Int
-  xp        Int
-  required  Boolean       @default(true)
-  status    TaskStatus    @default(LOCKED)
-  attempts  TaskAttempt[]
-  module    PathModule    @relation(fields: [moduleId], references: [id], onDelete: Cascade)
-  content   TaskContent   @relation(fields: [contentId], references: [id], onDelete: Restrict)
+  id            String        @id @default(cuid())
+  roadmapItemId String
+  order         Int
+  type          TaskType
+  libraryUnitId String?
+  content       Json?
+  reason        String? // for tasks added by adaptation: why it was added
+  xp            Int
+  required      Boolean       @default(true)
+  status        TaskStatus    @default(TODO)
+  createdAt     DateTime      @default(now())
+  attempts      TaskAttempt[]
+  roadmapItem   RoadmapItem   @relation(fields: [roadmapItemId], references: [id], onDelete: Cascade)
+  libraryUnit   LibraryUnit?  @relation(fields: [libraryUnitId], references: [id], onDelete: Restrict)
 
-  @@unique([moduleId, order])
-  @@index([contentId])
+  @@unique([roadmapItemId, order])
+  @@index([libraryUnitId])
 }
 
 model TaskAttempt {
@@ -524,6 +536,26 @@ model TaskAttempt {
 
   @@index([taskId, createdAt])
   @@index([userId, createdAt])
+}
+
+// ---------- Credits ----------
+// One row per roadmap or interview that uses a credit. The balance is the
+// plan's limit minus the rows in the current window that weren't refunded.
+model CreditUse {
+  id           String        @id @default(cuid())
+  userId       String
+  kind         CreditKind
+  status       CreditStatus  @default(RESERVED)
+  refId        String // roadmap or interview session id
+  periodStart  DateTime // start of the rolling window it counts in
+  refundReason RefundReason?
+  createdAt    DateTime      @default(now())
+  settledAt    DateTime?
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([kind, refId])
+  @@index([userId, kind, periodStart])
+  @@index([status, createdAt])
 }
 
 // ---------- Gamification ----------
@@ -571,25 +603,12 @@ model UserBadge {
 }
 
 // ---------- Interviews ----------
-model InterviewQuestionBank {
-  id         String        @id @default(cuid())
-  skillId    String
-  type       InterviewType
-  difficulty Int
-  questions  Json
-  promptVer  String
-  createdAt  DateTime      @default(now())
-  skill      Skill         @relation(fields: [skillId], references: [id], onDelete: Restrict)
-
-  @@unique([skillId, type, difficulty, promptVer])
-}
-
 model InterviewSession {
   id               String              @id @default(cuid())
   userId           String
   type             InterviewType
   difficulty       Int
-  moduleId         String?
+  roadmapItemId    String?
   goalId           String?
   jobDescriptionId String?
   status           InterviewStatus     @default(PLANNING)
@@ -608,12 +627,12 @@ model InterviewSession {
   report           FeedbackReport?
   createdAt        DateTime            @default(now())
   user             User                @relation(fields: [userId], references: [id], onDelete: Cascade)
-  module           PathModule?         @relation(fields: [moduleId], references: [id], onDelete: SetNull)
+  roadmapItem      RoadmapItem?        @relation(fields: [roadmapItemId], references: [id], onDelete: SetNull)
   goal             Goal?               @relation(fields: [goalId], references: [id], onDelete: SetNull)
   jobDescription   JobDescription?     @relation(fields: [jobDescriptionId], references: [id], onDelete: SetNull)
 
   @@index([userId, createdAt])
-  @@index([moduleId])
+  @@index([roadmapItemId])
   @@index([goalId])
   @@index([jobDescriptionId])
   @@index([status, createdAt])
@@ -664,7 +683,7 @@ model FeedbackItem {
   id            String         @id @default(cuid())
   reportId      String
   questionId    String?
-  skillId       String?
+  skillName     String? // free text, matched to UserSkill by key
   question      String
   answerSummary String
   score         Float
@@ -673,32 +692,27 @@ model FeedbackItem {
   idealAnswer   String
   startMs       Int?
   report        FeedbackReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
-  skill         Skill?         @relation(fields: [skillId], references: [id], onDelete: SetNull)
 
   @@index([reportId])
-  @@index([skillId])
 }
 
-// ---------- Resume ----------
+// ---------- Resume (builder comes after the MVP) ----------
 model Resume {
-  id                   String          @id @default(cuid())
-  userId               String
-  title                String
-  templateKey          String
-  targetRoleId         String?
-  targetJobDescId      String?
-  content              Json // structured resume
-  pdfFileId            String? // ImageKit
-  atsScore             Float?
-  version              Int             @default(1)
-  updatedAt            DateTime        @updatedAt
-  user                 User            @relation(fields: [userId], references: [id], onDelete: Cascade)
-  targetRole           Role?           @relation(fields: [targetRoleId], references: [id], onDelete: SetNull)
-  targetJobDescription JobDescription? @relation(fields: [targetJobDescId], references: [id], onDelete: SetNull)
+  id          String   @id @default(cuid())
+  userId      String
+  title       String
+  templateKey String
+  goalId      String?
+  content     Json // structured resume
+  pdfFileId   String? // ImageKit
+  atsScore    Float?
+  version     Int      @default(1)
+  updatedAt   DateTime @updatedAt
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  goal        Goal?    @relation(fields: [goalId], references: [id], onDelete: SetNull)
 
   @@index([userId, updatedAt])
-  @@index([targetRoleId])
-  @@index([targetJobDescId])
+  @@index([goalId])
 }
 
 // ---------- Platform ----------

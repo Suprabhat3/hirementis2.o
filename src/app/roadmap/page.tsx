@@ -1,0 +1,309 @@
+import type { Metadata } from "next";
+import { headers } from "next/headers";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { Suspense } from "react";
+import { Alert02Icon, ArrowLeft02Icon, ArrowRight02Icon, Loading03Icon, PencilEdit02Icon } from "@hugeicons/core-free-icons";
+
+import { AppHeader } from "@/components/app/app-header";
+import { AutoRefresh } from "@/components/roadmap/auto-refresh";
+import { hoursText, targetDateText, weeklyHoursText } from "@/components/roadmap/labels";
+import { RebuildRoadmap } from "@/components/roadmap/rebuild-roadmap";
+import { RoadmapPhases } from "@/components/roadmap/roadmap-phases";
+import { RoadmapStatusAnnouncer, type RoadmapPhase } from "@/components/roadmap/status-announcer";
+import { Icon } from "@/components/ui/icon";
+import { getDatabase } from "@/lib/db";
+import { readSession } from "@/modules/auth/session";
+import { formatResetDate } from "@/modules/credits/format";
+import { getCreditBalance } from "@/modules/credits/service";
+import { ONBOARDING_COMPLETE } from "@/modules/onboarding/steps";
+import { loadRoadmapView } from "@/modules/roadmap/queries";
+import type { RoadmapView } from "@/modules/roadmap/types";
+
+export const metadata: Metadata = { title: "My roadmap", robots: { index: false } };
+
+/**
+ * The roadmap (IMPLEMENTATION_PLAN.md § 5.6). Three states:
+ * - planning: the job is running; the page refreshes itself until it's done;
+ * - failed: what went wrong, the credit is back, try again;
+ * - active: phases and items, what was left out, time fit, and rebuild.
+ * While a rebuild plans, the current roadmap stays usable with a notice.
+ * src/proxy.ts guards this route.
+ */
+export default function RoadmapPage() {
+  return (
+    <div className="mx-auto flex min-h-dvh w-full max-w-[1120px] flex-col px-4 sm:px-6">
+      <AppHeader />
+      <main className="flex flex-1 flex-col pt-8 pb-20 sm:pt-10">
+        <Link href="/dashboard" className="quiet-link inline-flex min-h-11 items-center gap-1.5 self-start text-[15px]">
+          <Icon icon={ArrowLeft02Icon} size={18} aria-hidden="true" />
+          Back to dashboard
+        </Link>
+        <Suspense fallback={<PageFallback />}>
+          <Roadmap />
+        </Suspense>
+      </main>
+    </div>
+  );
+}
+
+function PageFallback() {
+  return (
+    <div aria-hidden="true" className="mt-6 flex flex-col gap-8">
+      <div className="h-12 w-96 max-w-full rounded-full bg-sunken" />
+      <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,340px)]">
+        <div className="flex flex-col gap-4">
+          <div className="h-40 rounded-paper bg-sunken" />
+          <div className="h-40 rounded-paper bg-sunken" />
+        </div>
+        <div className="h-72 rounded-card bg-sunken" />
+      </div>
+    </div>
+  );
+}
+
+async function Roadmap() {
+  const session = await readSession(new Headers(await headers()));
+  if (!session) redirect("/sign-in?next=/roadmap");
+  if (session.user.onboardingStep < ONBOARDING_COMPLETE) redirect("/onboarding");
+  const userId = session.user.id;
+
+  const view = await loadRoadmapView(userId);
+  if (!view) redirect("/roadmap/new");
+
+  // The announcer comes first in every state, so it stays mounted while
+  // router.refresh() swaps the rest, and can say what changed.
+  const phase = phaseOf(view);
+  if (phase === "planning" || phase === "failed") {
+    return (
+      <>
+        <RoadmapStatusAnnouncer phase={phase} />
+        {phase === "planning" ? <Planning /> : <Failed reason={view.failureReason} />}
+      </>
+    );
+  }
+
+  const [balance, user] = await Promise.all([
+    getCreditBalance(userId),
+    getDatabase().user.findUniqueOrThrow({ where: { id: userId }, select: { timezone: true } }),
+  ]);
+  const nextCreditOn = balance.roadmaps.left === 0 ? formatResetDate(balance.window.end, user.timezone) : null;
+
+  return (
+    <>
+      <RoadmapStatusAnnouncer phase={phase} />
+      <ActiveRoadmap view={view} nextCreditOn={nextCreditOn} />
+    </>
+  );
+}
+
+function phaseOf(view: RoadmapView): RoadmapPhase {
+  if (view.status === "PLANNING" && !view.rebuilding) return "planning";
+  if (view.status === "FAILED") return "failed";
+  if (view.rebuilding) return "rebuilding";
+  return view.failureReason ? "rebuild-failed" : "ready";
+}
+
+const PLANNING_STEPS = [
+  "Reading your profile, your goal and your quick-check answers",
+  "Working out what you already know and where the gaps are",
+  "Choosing modules from the library, and writing new ones where nothing fits",
+  "Putting them in order and sizing the plan to your week",
+];
+
+function Planning() {
+  return (
+    <div className="mt-6 flex max-w-[640px] flex-col gap-8">
+      <div>
+        <h1 className="text-[clamp(2rem,4vw,3rem)] leading-[1.02] font-bold tracking-[-0.03em] text-ink">Planning your roadmap</h1>
+        <p className="mt-3 max-w-[60ch] text-[17px] text-ink-2">
+          This usually takes under a minute. You can leave this page; planning carries on, and your roadmap will be here
+          when you come back.
+        </p>
+      </div>
+      <section
+        aria-labelledby="planning-steps"
+        className="rounded-card bg-raised p-6 shadow-clay-2 sm:p-8 forced-colors:border forced-colors:border-[CanvasText]"
+      >
+        <div className="flex items-center gap-3">
+          <Icon icon={Loading03Icon} size={22} className="shrink-0 text-pine motion-safe:animate-spin" aria-hidden="true" />
+          <h2 id="planning-steps" className="text-[18px] leading-tight font-bold text-ink">
+            What we’re doing
+          </h2>
+        </div>
+        <ul className="mt-4 flex list-disc flex-col gap-2 pl-5 text-[16px] leading-relaxed text-ink-2 marker:text-ink-3">
+          {PLANNING_STEPS.map((step) => (
+            <li key={step}>{step}</li>
+          ))}
+        </ul>
+      </section>
+      <AutoRefresh />
+    </div>
+  );
+}
+
+function Failed({ reason }: { reason: string | null }) {
+  return (
+    <div className="mt-6 flex max-w-[640px] flex-col gap-6">
+      <h1 className="text-[clamp(2rem,4vw,3rem)] leading-[1.02] font-bold tracking-[-0.03em] text-ink">
+        We couldn’t plan your roadmap
+      </h1>
+      <div className="flex items-start gap-3 rounded-well border-2 border-copper bg-copper-wash px-4 py-3 text-[16px] leading-snug text-copper-ink">
+        <Icon icon={Alert02Icon} className="mt-0.5 shrink-0" aria-hidden="true" />
+        <div>
+          <p className="font-semibold">{reason ?? "Something went wrong on our side while planning."}</p>
+          <p className="mt-1">Your roadmap credit was given back.</p>
+        </div>
+      </div>
+      <p className="text-[17px] text-ink-2">Trying again usually works. Your goal and quick-check answers are kept.</p>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <Link href="/roadmap/new/check" className="btn btn-pine">
+          Try again
+          <Icon icon={ArrowRight02Icon} aria-hidden="true" />
+        </Link>
+        <Link href="/roadmap/new" className="quiet-link inline-flex min-h-11 items-center gap-1.5 self-start text-[15px] sm:self-auto">
+          <Icon icon={PencilEdit02Icon} size={18} aria-hidden="true" />
+          Change goal
+        </Link>
+      </div>
+    </div>
+  );
+}
+
+function ActiveRoadmap({ view, nextCreditOn }: { view: RoadmapView; nextCreditOn: string | null }) {
+  return (
+    <div className="mt-6 flex flex-col gap-10">
+      <div className="flex flex-col gap-5">
+        <div>
+          <h1 className="text-[clamp(2rem,4vw,3rem)] leading-[1.05] font-bold tracking-[-0.03em] break-words text-ink">{view.title}</h1>
+          {view.summary ? <p className="mt-3 max-w-[64ch] text-[17px] leading-relaxed text-ink-2">{view.summary}</p> : null}
+        </div>
+        {view.rebuilding ? (
+          <div className="flex max-w-[720px] flex-col gap-3">
+            <p className="flex items-start gap-2.5 rounded-well bg-mint-wash px-4 py-3 text-[15px] leading-snug font-medium text-pine-ink">
+              <Icon icon={Loading03Icon} className="mt-px shrink-0 motion-safe:animate-spin" aria-hidden="true" />
+              We’re rebuilding your roadmap. You can keep using this one until the new one is ready.
+            </p>
+            <AutoRefresh />
+          </div>
+        ) : view.failureReason ? (
+          <p className="flex max-w-[720px] items-start gap-2.5 rounded-well bg-amber-wash px-4 py-3 text-[15px] leading-snug text-amber-ink">
+            <Icon icon={Alert02Icon} className="mt-px shrink-0" aria-hidden="true" />
+            <span>
+              <span className="font-semibold">Your last rebuild didn’t work.</span> {view.failureReason} Your roadmap credit was
+              given back, and this roadmap is unchanged.
+            </span>
+          </p>
+        ) : null}
+      </div>
+
+      <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,340px)] lg:gap-12">
+        <div className="flex min-w-0 flex-col gap-14">
+          {view.phases.length ? (
+            <RoadmapPhases phases={view.phases} />
+          ) : (
+            <p className="text-[17px] text-ink-2">This roadmap has no modules yet.</p>
+          )}
+          <LeftOut skipped={view.plan?.skipped ?? []} />
+          <Rebuild view={view} nextCreditOn={nextCreditOn} />
+        </div>
+        <aside className="lg:sticky lg:top-8" aria-label="Your goal and time">
+          <GoalCard view={view} />
+        </aside>
+      </div>
+    </div>
+  );
+}
+
+function GoalCard({ view }: { view: RoadmapView }) {
+  const { goal } = view;
+  const fit = view.plan?.fit;
+  const date = targetDateText(goal.targetDate);
+  const facts = [
+    { term: "Each week", value: goal.hoursPerWeek ? weeklyHoursText(goal.hoursPerWeek) : "Not set" },
+    { term: "Target date", value: date ?? "No date set" },
+    ...(fit
+      ? [
+          { term: "Estimated work", value: `About ${hoursText(fit.estimatedHours)}` },
+          { term: "Time you have", value: fit.availableHours != null ? `About ${hoursText(fit.availableHours)}` : "No deadline to fit" },
+        ]
+      : []),
+  ];
+
+  return (
+    <section
+      aria-labelledby="goal-title"
+      className="rounded-card bg-raised p-6 shadow-clay-2 sm:p-7 forced-colors:border forced-colors:border-[CanvasText]"
+    >
+      <h2 id="goal-title" className="field-label">
+        Your goal
+      </h2>
+      <p className="mt-1.5 text-[clamp(1.375rem,2.2vw,1.625rem)] leading-[1.15] font-bold tracking-[-0.02em] break-words text-ink">
+        {goal.targetRole}
+      </p>
+      <dl className="mt-5 flex flex-col">
+        {facts.map((fact) => (
+          <div key={fact.term} className="flex items-baseline justify-between gap-4 border-t border-line py-3">
+            <dt className="text-[15px] text-ink-2">{fact.term}</dt>
+            <dd className="text-right text-[15px] font-semibold text-ink tabular-nums">{fact.value}</dd>
+          </div>
+        ))}
+      </dl>
+      {fit ? (
+        fit.fits === false ? (
+          <p className="mt-2 rounded-well bg-amber-wash px-4 py-3 text-[15px] leading-snug text-amber-ink">
+            <span className="font-semibold">This needs more time than you have.</span> {fit.note} Items marked Optional are
+            the ones to leave out first.
+          </p>
+        ) : (
+          <p className="mt-2 text-[15px] leading-snug text-ink-2">{fit.note}</p>
+        )
+      ) : null}
+    </section>
+  );
+}
+
+function LeftOut({ skipped }: { skipped: { topic: string; reason: string }[] }) {
+  if (!skipped.length) return null;
+  return (
+    <section aria-labelledby="left-out">
+      <h2 id="left-out" className="text-[clamp(1.375rem,2.4vw,1.75rem)] leading-tight font-bold tracking-[-0.02em] text-ink">
+        What we left out
+      </h2>
+      <p className="mt-2 max-w-[64ch] text-[16px] text-ink-2">
+        A general roadmap for this role would include these. Your profile and answers show you don’t need them.
+      </p>
+      <ul className="mt-4 flex flex-col">
+        {skipped.map((entry) => (
+          <li key={entry.topic} className="border-t border-line py-3.5">
+            <p className="font-semibold break-words text-ink">{entry.topic}</p>
+            <p className="mt-0.5 max-w-[68ch] text-[15px] leading-relaxed text-ink-2">{entry.reason}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function Rebuild({ view, nextCreditOn }: { view: RoadmapView; nextCreditOn: string | null }) {
+  return (
+    <section aria-labelledby="rebuild-title" className="border-t border-line pt-8">
+      <h2 id="rebuild-title" className="text-[20px] leading-tight font-bold tracking-[-0.01em] text-ink">
+        Rebuild my roadmap
+      </h2>
+      <p className="mt-2 max-w-[64ch] text-[16px] leading-relaxed text-ink-2">
+        If your profile has changed a lot, say a new job or a finished course, a rebuild re-plans the work you haven’t finished
+        from your profile as it is now. Modules you’ve finished stay done. It uses 1 roadmap credit.
+      </p>
+      <div className="mt-4">
+        {view.rebuilding ? (
+          <p className="text-[15px] text-ink-2">A rebuild is already under way.</p>
+        ) : view.canRebuild ? (
+          <RebuildRoadmap nextCreditOn={nextCreditOn} />
+        ) : (
+          <p className="text-[15px] text-ink-2">This roadmap can’t be rebuilt right now.</p>
+        )}
+      </div>
+    </section>
+  );
+}

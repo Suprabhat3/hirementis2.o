@@ -1,7 +1,8 @@
 /**
  * The onboarding wizard's steps. User.onboardingStep counts finished steps:
  * 0 = nothing yet, 1 = about you, 2 = resume (uploaded or skipped), 3 = review.
- * Target role (4) and the skill quiz (5) arrive with Phase 3 and 4.
+ * The goal and the quick check aren't onboarding steps: they live on
+ * Create my roadmap (/roadmap/new), which the done page leads to.
  */
 export const ONBOARDING_STEPS = [
   { slug: "about", label: "About you", path: "/onboarding/about" },

@@ -3,48 +3,34 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
-import { AccountMenu } from "@/components/account/account-menu";
-import { Logo } from "@/components/brand/logo";
+import { AppHeader } from "@/components/app/app-header";
 import { readSession } from "@/modules/auth/session";
+import { creditsSummary } from "@/modules/credits/format";
+import { getCreditBalance } from "@/modules/credits/service";
+import { loadActiveGoal } from "@/modules/goals/queries";
 import { ONBOARDING_COMPLETE } from "@/modules/onboarding/steps";
 import { loadProfileSummary } from "@/modules/profile/queries";
+import { loadRoadmapSummary } from "@/modules/roadmap/queries";
 
 import { ProfileSummaryView } from "./profile-summary";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
 /**
- * For now the dashboard shows what onboarding saved. The path (Phase 3) and
- * the rest of the dashboard come later. src/proxy.ts guards this route.
+ * For now the dashboard shows the goal, where its roadmap stands, credits and
+ * what onboarding saved. The rest of the dashboard comes in Phase 6.
+ * src/proxy.ts guards this route.
  */
 export default function DashboardPage({ searchParams }: PageProps<"/dashboard">) {
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-[1120px] flex-col px-4 sm:px-6">
-      <header className="flex items-center justify-between gap-4 pt-6 sm:pt-8">
-        <Logo height={28} collapse />
-        <Suspense fallback={<div className="size-12" aria-hidden="true" />}>
-          <HeaderAccount />
-        </Suspense>
-      </header>
+      <AppHeader />
       <main className="flex flex-1 flex-col pt-12 pb-20 sm:pt-14">
         <Suspense fallback={<DashboardFallback />}>
           <Dashboard searchParams={searchParams} />
         </Suspense>
       </main>
     </div>
-  );
-}
-
-async function HeaderAccount() {
-  const session = await readSession(new Headers(await headers()));
-  if (!session) return null;
-  return (
-    <AccountMenu
-      name={session.user.name}
-      email={session.user.email}
-      image={session.user.image ?? null}
-      onboarded={session.user.onboardingStep >= ONBOARDING_COMPLETE}
-    />
   );
 }
 
@@ -71,7 +57,13 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/dashboard
     redirect(targetRole ? `/onboarding?role=${encodeURIComponent(targetRole)}` : "/onboarding");
   }
 
-  const user = await loadProfileSummary(session.user.id);
+  const userId = session.user.id;
+  const [user, goal, balance, roadmap] = await Promise.all([
+    loadProfileSummary(userId),
+    loadActiveGoal(userId),
+    getCreditBalance(userId),
+    loadRoadmapSummary(userId),
+  ]);
   const firstName = user.name.split(" ")[0];
 
   return (
@@ -81,10 +73,14 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/dashboard
           {firstName ? `Hi, ${firstName}.` : "Your profile"}
         </h1>
         <p className="mt-3 max-w-[60ch] text-[17px] text-ink-2">
-          This is everything saved in your profile. Your path will be built from it, so keep it current.
+          {roadmap?.status === "ACTIVE"
+            ? "Your roadmap is ready. It was planned from your goal and everything below, so keep your profile current."
+            : goal
+              ? "Your goal is set. Your roadmap is planned from it and everything below, so keep your profile current."
+              : "This is everything saved in your profile. Your roadmap will be built from it, so keep it current."}
         </p>
       </div>
-      <ProfileSummaryView user={user} />
+      <ProfileSummaryView user={user} goal={goal} roadmap={roadmap} credits={creditsSummary(balance, user.timezone)} />
     </div>
   );
 }

@@ -13,3 +13,33 @@ export const resumeUploaded = eventType("resume/uploaded", {
     userId: z.string(),
   }),
 });
+
+/**
+ * A roadmap row exists in PLANNING with a reserved credit (CreditUse.refId =
+ * roadmapId). The job assesses, plans, materialises, then charges or refunds.
+ */
+export const roadmapRequested = eventType("roadmap/requested", {
+  schema: z.object({
+    roadmapId: z.string(),
+    userId: z.string(),
+  }),
+});
+
+/**
+ * Get a roadmap item ready to open: shared units written for its module, then
+ * its shared and personal tasks created. Sent for the first items right after
+ * planning (the head start) and when a user opens an item that isn't ready.
+ */
+export const roadmapItemPrepare = eventType("roadmap-item/prepare", {
+  schema: z.object({
+    roadmapItemId: z.string(),
+    userId: z.string(),
+  }),
+});
+
+/** Write a library module's shared units (lessons, quizzes, flashcards). One run per module at a time. */
+export const libraryModuleWrite = eventType("library/module.write", {
+  schema: z.object({
+    moduleId: z.string(),
+  }),
+});

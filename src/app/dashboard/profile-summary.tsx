@@ -2,24 +2,31 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import {
   Add01Icon,
+  ArrowRight02Icon,
   ArrowUpRight01Icon,
   Briefcase01Icon,
   Certificate01Icon,
-  LockIcon,
   Mortarboard02Icon,
   PencilEdit02Icon,
   Rocket01Icon,
+  Route01Icon,
   SparklesIcon,
+  Target02Icon,
 } from "@hugeicons/core-free-icons";
 
 import { Illustration } from "@/components/art/illustration";
+import { targetDateText, weeklyHoursText } from "@/components/roadmap/labels";
 import { Icon } from "@/components/ui/icon";
 import { dateToText, formatMonthYear, monthYearFromText } from "@/modules/onboarding/month-year";
+import type { ActiveGoal } from "@/modules/goals/queries";
 import type { ProfileSummary } from "@/modules/profile/queries";
+import type { loadRoadmapSummary } from "@/modules/roadmap/queries";
+
+type RoadmapSummary = Awaited<ReturnType<typeof loadRoadmapSummary>>;
 
 /*
  * The dashboard's profile summary: what onboarding saved, so people can see
- * it's there. Left, a clay "Aiming for" card and the locked path stone; right,
+ * it's there. Left, a clay "Aiming for" card and the roadmap's path stone; right,
  * the profile itself as one paper sheet (long text), with flat edit links.
  * Editing reuses the onboarding steps, which return here when saved.
  */
@@ -62,24 +69,45 @@ function EditLink({ href, icon = PencilEdit02Icon, children }: { href: string; i
   );
 }
 
-export function ProfileSummaryView({ user }: { user: ProfileSummary }) {
+export function ProfileSummaryView({
+  user,
+  goal,
+  roadmap,
+  credits,
+}: {
+  user: ProfileSummary;
+  goal: ActiveGoal | null;
+  roadmap: RoadmapSummary;
+  credits: string;
+}) {
   const profile = user.profile;
-  const role = profile?.targetRoleText?.trim();
+  const role = goal?.targetRole ?? profile?.targetRoleText?.trim();
 
   return (
     <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)] lg:gap-10">
       <div className="flex flex-col gap-6 lg:sticky lg:top-8">
-        <AimingFor user={user} role={role} />
-        <PathStone role={role} />
+        <AimingFor user={user} role={role} goal={goal} />
+        <div className="flex flex-col gap-3">
+          <PathStone role={role} goal={goal} roadmap={roadmap} />
+          <p className="px-1 text-[14px] text-ink-2 tabular-nums">
+            <span className="font-semibold text-ink">Credits:</span> {credits}
+          </p>
+        </div>
       </div>
       <ProfileSheet user={user} />
     </div>
   );
 }
 
-function AimingFor({ user, role }: { user: ProfileSummary; role: string | undefined }) {
+function AimingFor({ user, role, goal }: { user: ProfileSummary; role: string | undefined; goal: ActiveGoal | null }) {
   const profile = user.profile;
   const facts = [
+    ...(goal
+      ? [
+          { term: "Target date", value: targetDateText(goal.targetDate) ?? "No date set" },
+          { term: "Each week", value: goal.hoursPerWeek ? weeklyHoursText(goal.hoursPerWeek) : null },
+        ]
+      : []),
     { term: "Right now", value: profile?.currentStatus ? STATUS_LABELS[profile.currentStatus] : null },
     { term: "Based in", value: profile?.location },
     { term: "Experience", value: years(profile?.yearsExperience) },
@@ -108,14 +136,24 @@ function AimingFor({ user, role }: { user: ProfileSummary; role: string | undefi
       </dl>
 
       <div className="mt-3 border-t border-line pt-3">
-        <EditLink href="/onboarding/about">{role ? "Change role or details" : "Choose a role"}</EditLink>
+        {goal ? (
+          // With a roadmap planned, the form starts a new goal instead of editing this one.
+          <EditLink href="/roadmap/new">{goal.hasRoadmap ? "Set a new goal" : "Edit goal"}</EditLink>
+        ) : (
+          <EditLink href="/onboarding/about">{role ? "Change role or details" : "Choose a role"}</EditLink>
+        )}
       </div>
     </section>
   );
 }
 
-/** The path's place on the board: dark stage clay, locked until Phase 3 builds it. */
-function PathStone({ role }: { role: string | undefined }) {
+/**
+ * The roadmap's place on the board, on dark stage clay. It follows the
+ * roadmap through its life: no goal yet (start here), goal saved (continue to
+ * the quick check), planning, ready, or failed (credit back, try again).
+ */
+function PathStone({ role, goal, roadmap }: { role: string | undefined; goal: ActiveGoal | null; roadmap: RoadmapSummary }) {
+  const active = roadmap?.status === "ACTIVE" || roadmap?.status === "COMPLETED";
   return (
     <section
       aria-labelledby="path-title"
@@ -123,17 +161,86 @@ function PathStone({ role }: { role: string | undefined }) {
     >
       <div className="flex items-center gap-3">
         <span className="grid size-10 shrink-0 place-items-center rounded-well bg-pine-key text-mint shadow-[var(--clay-dark-key)]">
-          <Icon icon={LockIcon} size={18} aria-hidden="true" />
+          <Icon icon={goal ? Target02Icon : Route01Icon} size={18} aria-hidden="true" />
         </span>
-        <h2 id="path-title" className="text-[18px] leading-tight font-bold">
-          {role ? `Your path to ${role}` : "Your path"}
+        <h2 id="path-title" className="text-[18px] leading-tight font-bold break-words">
+          {active && roadmap ? roadmap.title : role ? `Your roadmap to ${role}` : "Your roadmap"}
         </h2>
       </div>
-      <p className="mt-3 text-[15px] leading-relaxed text-on-dark-muted">
-        Next, we compare this profile with the role and turn the gap into steps. The more you add here, the sharper it gets.
-      </p>
+      <PathStoneBody goal={goal} roadmap={roadmap} />
     </section>
   );
+}
+
+function StoneLink({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <Link href={href} className="btn btn-clay mt-5 w-full">
+      {children}
+      <Icon icon={ArrowRight02Icon} aria-hidden="true" />
+    </Link>
+  );
+}
+
+function StoneText({ children }: { children: ReactNode }) {
+  return <p className="mt-3 text-[15px] leading-relaxed text-on-dark-muted">{children}</p>;
+}
+
+function PathStoneBody({ goal, roadmap }: { goal: ActiveGoal | null; roadmap: RoadmapSummary }) {
+  if (!goal) {
+    return (
+      <>
+        <StoneText>
+          Tell us what you’re preparing for and how much time you have. We plan the steps from there, starting where you are.
+        </StoneText>
+        <StoneLink href="/roadmap/new">Create my roadmap</StoneLink>
+      </>
+    );
+  }
+
+  switch (roadmap?.status) {
+    case "PLANNING":
+      return (
+        <>
+          <StoneText>We’re planning your roadmap now. It usually takes under a minute.</StoneText>
+          <StoneLink href="/roadmap">Building your roadmap</StoneLink>
+        </>
+      );
+    case "FAILED":
+      return (
+        <>
+          <StoneText>We couldn’t plan your roadmap this time. Your roadmap credit was given back, so you can try again.</StoneText>
+          <StoneLink href="/roadmap/new/check">Try again</StoneLink>
+        </>
+      );
+    case "ACTIVE":
+    case "COMPLETED":
+      return (
+        <>
+          <p className="mt-3 text-[15px] text-on-dark-muted tabular-nums">
+            {roadmap.itemCount} {roadmap.itemCount === 1 ? "module" : "modules"}
+            {roadmap.firstItems.length ? ". Starting with:" : ""}
+          </p>
+          {roadmap.firstItems.length ? (
+            <ol className="mt-2 flex list-decimal flex-col gap-1 pl-5 text-[15px] leading-snug text-on-dark marker:text-on-dark-muted">
+              {roadmap.firstItems.map((title, index) => (
+                <li key={index}>{title}</li>
+              ))}
+            </ol>
+          ) : null}
+          <StoneLink href="/roadmap">Open my roadmap</StoneLink>
+        </>
+      );
+    default:
+      return (
+        <>
+          <StoneText>
+            Your goal is saved. Next, a few quick questions, then we plan your roadmap from your goal and profile, skipping
+            what you already know. Planning uses 1 roadmap credit.
+          </StoneText>
+          <StoneLink href="/roadmap/new/check">Continue</StoneLink>
+        </>
+      );
+  }
 }
 
 function ProfileSheet({ user }: { user: ProfileSummary }) {

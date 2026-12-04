@@ -10,6 +10,7 @@ export async function loadProfileSummary(userId: string) {
       name: true,
       email: true,
       onboardingStep: true,
+      timezone: true,
       profile: {
         select: {
           headline: true,

@@ -5,7 +5,7 @@ import { EMBEDDING } from "./models";
 import { recordAiUsage } from "./usage";
 
 /**
- * Embed texts for the pgvector columns (skills, roles, job-post skills).
+ * Embed texts for the pgvector columns (library modules).
  * Returns one 1536-number vector per input, in input order.
  */
 export async function embed(texts: string[], userId: string | null = null): Promise<number[][]> {

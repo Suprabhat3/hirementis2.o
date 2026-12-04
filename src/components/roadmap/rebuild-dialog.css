@@ -1,0 +1,54 @@
+/*
+ * "Rebuild your roadmap?" confirmation. Same paper sheet over a dimmed page
+ * as the unsaved-changes dialog: text and a choice, not a clay object.
+ */
+.hm-rebuild-dialog {
+  width: min(480px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 28px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--paper);
+  box-shadow: var(--paper-shadow);
+  color: var(--ink);
+}
+
+.hm-rebuild-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+.hm-rebuild-dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: rgb(17 36 29 / 0.32);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hm-rebuild-dialog[open] {
+    animation: hm-rebuild-in 160ms ease-out;
+  }
+
+  .hm-rebuild-dialog[open]::backdrop {
+    animation: hm-rebuild-fade 160ms ease-out;
+  }
+}
+
+@keyframes hm-rebuild-in {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+
+@keyframes hm-rebuild-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (forced-colors: active) {
+  .hm-rebuild-dialog {
+    border-color: CanvasText;
+  }
+}

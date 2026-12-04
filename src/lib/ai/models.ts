@@ -6,6 +6,13 @@
 /** Every AI feature key. Add a key here before calling runStructured with it. */
 export const AI_FEATURES = {
   "resume.parse": { model: "gpt-6-luna" },
+  "roadmap.questions": { model: "gpt-6-luna" },
+  "roadmap.assess": { model: "gpt-6-luna" },
+  "roadmap.plan": { model: "gpt-6-luna" },
+  "library.dedupe": { model: "gpt-6-luna" },
+  "library.unit": { model: "gpt-6-luna" },
+  "library.verify": { model: "gpt-6-luna" },
+  "task.personal": { model: "gpt-6-luna" },
 } as const satisfies Record<string, { model: string }>;
 
 export type AiFeature = keyof typeof AI_FEATURES;
