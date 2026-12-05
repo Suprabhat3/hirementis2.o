@@ -1,6 +1,7 @@
 import type { ItemStatus, PrepareStatus, RoadmapStatus, TaskStatus, TaskType } from "@/generated/prisma/enums";
 import type { FlashcardsContent, LessonContent, QuizContent } from "@/lib/ai/schemas/library";
 import type { PersonalTask, TaskGrade } from "@/lib/ai/schemas/tasks";
+import type { ProgressAward } from "@/modules/gamification/types";
 
 export type QuizQuestion = Omit<QuizContent["questions"][number], "answerId" | "explanation">;
 
@@ -17,7 +18,13 @@ export type GradeFeedback =
   | { kind: "quiz"; score: number; passed: boolean; questions: QuizResult[] }
   | { kind: "ai"; score: number; passed: boolean; grade: TaskGrade };
 
-export type LearningActionState = { error?: string; success?: string; feedback?: GradeFeedback };
+export type LearningActionState = {
+  error?: string;
+  success?: string;
+  feedback?: GradeFeedback;
+  /** XP, level and streak earned by a completing submission. */
+  award?: ProgressAward;
+};
 
 export type TaskSummary = {
   id: string;
@@ -27,6 +34,8 @@ export type TaskSummary = {
   required: boolean;
   reason: string | null;
   estMinutes: number;
+  /** XP for completing it (bonuses not included). */
+  xp: number;
 };
 
 export type ItemView = {

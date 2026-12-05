@@ -6,6 +6,8 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import { submitQuiz } from "@/modules/learning/actions";
 import type { GradeFeedback, QuizQuestion } from "@/modules/learning/types";
 
+import { XpToast } from "@/components/gamification/xp-toast";
+
 import { ActionMessage } from "./action-form";
 import { GradePanel } from "./grade-panel";
 
@@ -46,6 +48,7 @@ export function QuizForm({ taskId, itemHref, questions, lastGrade, canSubmit }: 
       {feedback ? (
         <>
           <GradePanel feedback={feedback} headingRef={resultHeading} />
+          {state.award && feedback === state.feedback ? <XpToast award={state.award} /> : null}
           {canSubmit ? (
             <div className="flex flex-wrap items-center gap-3">
               <button

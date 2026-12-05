@@ -631,7 +631,9 @@ Built with the Phase 5 content writers pulled forward so the head start works: `
 
 **Done when:** a user completes a roadmap item end to end with graded tasks. A second user opening the same module reuses its shared units with no new AI calls for them. A weak score adds a follow-up task.
 
-### Phase 6 — Gamification & Dashboard
+### Phase 6 — Gamification & Dashboard (built)
+Build plan and decisions: [PHASE_6_PLAN.md](PHASE_6_PLAN.md).
+
 - XP ledger, levels, and streaks with reminder emails. Badges come after the MVP.
 - The dashboard additions in 5.12.
 

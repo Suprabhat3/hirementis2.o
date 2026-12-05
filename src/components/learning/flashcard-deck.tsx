@@ -9,10 +9,12 @@ import { ActionMessage } from "./action-form";
 
 type Rating = { index: number; rating: "got-it" | "again" };
 
-export function FlashcardDeck({ cards, taskId, canFinish }: {
+export function FlashcardDeck({ cards, taskId, canFinish, done = false }: {
   cards: FlashcardsContent["cards"];
   taskId: string;
   canFinish: boolean;
+  /** Already completed: no finish button, unless this visit just finished it. */
+  done?: boolean;
 }) {
   const [state, submit, pending] = useActionState(finishFlashcards.bind(null, taskId), {});
   const [ratings, setRatings] = useState<Rating[]>([]);
@@ -35,13 +37,15 @@ export function FlashcardDeck({ cards, taskId, canFinish }: {
       <section className="flex flex-col items-start gap-3 rounded-paper bg-mint-wash p-5 text-pine-ink sm:p-6">
         <h2 ref={finished} tabIndex={-1} className="text-xl font-bold">{cards.length ? "Deck reviewed" : "No cards to review"}</h2>
         {cards.length ? <p>You’ve seen every card in this deck.</p> : null}
-        {canFinish ? (
+        {canFinish && (!done || state.success) ? (
           <form action={submit} className="flex flex-col items-start gap-3">
             <input type="hidden" name="ratings" value={JSON.stringify(ratings)} />
             <ActionMessage state={state} />
-            <button type="submit" className="btn btn-pine" disabled={pending || Boolean(state.success)} aria-busy={pending || undefined}>
-              {pending ? "Saving…" : "Finish flashcards"}
-            </button>
+            {state.success ? null : (
+              <button type="submit" className="btn btn-pine" disabled={pending} aria-busy={pending || undefined}>
+                {pending ? "Saving…" : "Finish flashcards"}
+              </button>
+            )}
           </form>
         ) : null}
       </section>

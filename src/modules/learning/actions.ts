@@ -11,6 +11,7 @@ import { flashcardsContentSchema, lessonContentSchema, readQuizForAttempt } from
 import { personalTaskSchema } from "@/lib/ai/schemas/tasks";
 import { getDatabase } from "@/lib/db";
 import { DAILY_LIMITS } from "@/modules/credits/plans";
+import type { ProgressAward } from "@/modules/gamification/types";
 import { requireUserId } from "@/modules/onboarding/queries";
 
 import { DAY_MS, GRADING } from "./config";
@@ -84,22 +85,26 @@ async function saveAttempt(
   const attempt = pendingAttemptId
     ? await tx.taskAttempt.update({ where: { id: pendingAttemptId }, data, select: { id: true } })
     : await tx.taskAttempt.create({ data: { ...data, taskId: task.id, userId }, select: { id: true } });
+  let award: ProgressAward | null = null;
   if (passed) {
-    await completeTask(tx, task.id, task.roadmapItemId);
+    award = await completeTask(tx, task.id, task.roadmapItemId, userId);
   } else if (task.status === "TODO") {
     await tx.task.update({ where: { id: task.id }, data: { status: "IN_PROGRESS" } });
   }
-  return attempt.id;
+  return { attemptId: attempt.id, award };
 }
+
+type SavedAttempt = Awaited<ReturnType<typeof saveAttempt>>;
 
 function refreshTask(task: TaskForAttempt) {
   const itemPath = `/roadmap/items/${task.roadmapItemId}`;
+  revalidatePath("/dashboard");
   revalidatePath("/roadmap");
   revalidatePath(itemPath);
   revalidatePath(`${itemPath}/tasks/${task.id}`);
 }
 
-async function deliverFeedback(task: TaskForAttempt, userId: string, attemptId: string, feedback: GradeFeedback) {
+async function deliverFeedback(task: TaskForAttempt, userId: string, { attemptId, award }: SavedAttempt, feedback: GradeFeedback) {
   if (!feedback.passed) {
     try {
       await inngest.send(taskGraded.create({ attemptId, userId }, { id: `task-graded:${attemptId}` }));
@@ -109,7 +114,7 @@ async function deliverFeedback(task: TaskForAttempt, userId: string, attemptId: 
     }
   }
   refreshTask(task);
-  return { feedback };
+  return award ? { feedback, award } : { feedback };
 }
 
 async function finishUngraded(
@@ -130,8 +135,8 @@ async function finishUngraded(
     if (submission === null) {
       return { error: type === "FLASHCARDS" ? "Review every flashcard before finishing." : "This lesson is unavailable." };
     }
-    await saveAttempt(tx, current, userId, submission);
-    return completed;
+    const { award } = await saveAttempt(tx, current, userId, submission);
+    return award ? { ...completed, award } : completed;
   });
   if ("success" in result) refreshTask(task);
   return result;
@@ -182,11 +187,11 @@ export async function submitQuiz(taskId: string, _previous: LearningActionState,
   const feedback = gradeQuiz(quiz, answers);
   if (!feedback) return { error: "Choose one answer for every question." };
 
-  const attemptId = await db.$transaction(async (tx) => {
+  const saved = await db.$transaction(async (tx) => {
     const current = await findLockedTask(tx, userId, task);
     return current ? saveAttempt(tx, current, userId, { answers }, feedback) : null;
   });
-  return attemptId ? deliverFeedback(task, userId, attemptId, feedback) : UNAVAILABLE;
+  return saved ? deliverFeedback(task, userId, saved, feedback) : UNAVAILABLE;
 }
 
 export async function submitWritten(taskId: string, _previous: LearningActionState, form: FormData): Promise<LearningActionState> {

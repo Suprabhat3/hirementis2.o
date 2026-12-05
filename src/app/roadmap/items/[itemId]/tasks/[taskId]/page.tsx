@@ -86,13 +86,19 @@ function TaskContent({ task, itemHref }: { task: TaskView; itemHref: string }) {
       return (
         <>
           <LessonView lesson={content} />
-          {canSubmit && task.status !== "COMPLETED" ? (
-            <ActionForm action={markLessonDone.bind(null, task.id)} label="Mark as done" pendingLabel="Saving…" primary />
+          {canSubmit ? (
+            <ActionForm
+              action={markLessonDone.bind(null, task.id)}
+              label="Mark as done"
+              pendingLabel="Saving…"
+              primary
+              done={task.status === "COMPLETED"}
+            />
           ) : null}
         </>
       );
     case "FLASHCARDS":
-      return <FlashcardDeck cards={content.cards} taskId={task.id} canFinish={canSubmit && task.status !== "COMPLETED"} />;
+      return <FlashcardDeck cards={content.cards} taskId={task.id} canFinish={canSubmit} done={task.status === "COMPLETED"} />;
     case "QUIZ":
       return (
         <QuizForm

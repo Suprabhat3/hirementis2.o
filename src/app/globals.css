@@ -323,7 +323,28 @@
   }
 }
 
+/* Earn (DESIGN.md motion): a reward settles in once. Content is visible throughout. */
+@keyframes earn {
+  50% {
+    scale: 1.06;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0.4;
+  }
+}
+
+.earn {
+  animation: earn 320ms var(--ease-out) 1;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .earn {
+    animation-name: fade-in;
+  }
+
   *,
   *::before,
   *::after {

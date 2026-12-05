@@ -48,3 +48,12 @@ export const libraryModuleWrite = eventType("library/module.write", {
 export const taskGraded = eventType("task/graded", {
   schema: z.object({ attemptId: z.string(), userId: z.string() }),
 });
+
+/** A user's streak ends tonight unless they finish a task: send the reminder (docs/PHASE_6_PLAN.md § 4.3). */
+export const streakAtRisk = eventType("streak/at-risk", {
+  schema: z.object({
+    userId: z.string(),
+    /** The user's local day the reminder is for, "YYYY-MM-DD". */
+    day: z.string(),
+  }),
+});

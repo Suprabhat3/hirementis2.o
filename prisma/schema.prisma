@@ -143,6 +143,14 @@ enum Speaker {
   CANDIDATE
 }
 
+enum XpReason {
+  TASK_COMPLETED // refId = task id
+  FIRST_TRY_BONUS // refId = task id
+  ITEM_COMPLETED // refId = roadmap item id
+  STREAK_MILESTONE // refId = "<days>:<streak start date>"
+  INTERVIEW_COMPLETED // Phase 7; refId = interview session id
+}
+
 enum JobStatus {
   PENDING
   PROCESSING
@@ -215,7 +223,9 @@ model User {
   image           String?
   role            UserRole           @default(USER)
   plan            Plan               @default(FREE)
-  timezone        String             @default("UTC")
+  timezone        String             @default("UTC") // IANA name, saved from the browser
+  // Streak-at-risk emails; turned off by the unsubscribe link.
+  streakEmails    Boolean            @default(true)
   onboardingStep  Int                @default(0)
   // Also the anchor of the rolling 30-day credit window.
   createdAt       DateTime           @default(now())
@@ -428,16 +438,16 @@ model LibraryModule {
 }
 
 model LibraryUnit {
-  id        String        @id @default(cuid())
+  id        String          @id @default(cuid())
   moduleId  String
   type      UnitType
   order     Int
   title     String
   content   Json? // null until the first user opens the module
-  status    ContentStatus @default(OUTLINE)
+  status    ContentStatus   @default(OUTLINE)
   promptVer String?
-  createdAt DateTime      @default(now())
-  module    LibraryModule @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  createdAt DateTime        @default(now())
+  module    LibraryModule   @relation(fields: [moduleId], references: [id], onDelete: Cascade)
   tasks     Task[]
   reports   ContentReport[]
 
@@ -496,26 +506,26 @@ model Roadmap {
 }
 
 model RoadmapItem {
-  id              String             @id @default(cuid())
-  roadmapId       String
-  libraryModuleId String
-  phase           Int
-  order           Int
-  why             String // tied to this user's background
-  focus           Json? // skipped child modules or units, topics to emphasise
-  estHours        Float?
-  dependsOn       String[]           @default([]) // other item ids in this roadmap
-  optional        Boolean            @default(false)
-  status          ItemStatus         @default(LOCKED)
-  addedBy         String             @default("plan") // plan | adapt
-  startedAt       DateTime?
-  prepareStatus      PrepareStatus @default(IDLE)
+  id                 String             @id @default(cuid())
+  roadmapId          String
+  libraryModuleId    String
+  phase              Int
+  order              Int
+  why                String // tied to this user's background
+  focus              Json? // skipped child modules or units, topics to emphasise
+  estHours           Float?
+  dependsOn          String[]           @default([]) // other item ids in this roadmap
+  optional           Boolean            @default(false)
+  status             ItemStatus         @default(LOCKED)
+  addedBy            String             @default("plan") // plan | adapt
+  startedAt          DateTime?
+  prepareStatus      PrepareStatus      @default(IDLE)
   prepareRequestedAt DateTime?
-  completedAt     DateTime?
-  roadmap         Roadmap            @relation(fields: [roadmapId], references: [id], onDelete: Cascade)
-  libraryModule   LibraryModule      @relation(fields: [libraryModuleId], references: [id], onDelete: Restrict)
-  tasks           Task[]
-  interviews      InterviewSession[]
+  completedAt        DateTime?
+  roadmap            Roadmap            @relation(fields: [roadmapId], references: [id], onDelete: Cascade)
+  libraryModule      LibraryModule      @relation(fields: [libraryModuleId], references: [id], onDelete: Restrict)
+  tasks              Task[]
+  interviews         InterviewSession[]
 
   @@unique([roadmapId, order])
   @@index([libraryModuleId])
@@ -600,25 +610,35 @@ model CreditUse {
 
 // ---------- Gamification ----------
 model UserStats {
-  userId         String    @id
-  totalXp        Int       @default(0)
-  level          Int       @default(1)
-  currentStreak  Int       @default(0)
-  longestStreak  Int       @default(0)
-  streakFreezes  Int       @default(0)
-  lastActiveDate DateTime? @db.Date
-  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId          String    @id
+  totalXp         Int       @default(0)
+  level           Int       @default(1)
+  currentStreak   Int       @default(0)
+  longestStreak   Int       @default(0)
+  streakFreezes   Int       @default(0)
+  // First local day of the current streak; part of streak milestone refIds.
+  streakStartedOn DateTime? @db.Date
+  // Last local day with a completed task, or a missed day a freeze covered.
+  lastActiveDate  DateTime? @db.Date
+  // Local day the last streak-at-risk email went out (one a day at most).
+  streakEmailedOn DateTime? @db.Date
+  updatedAt       DateTime  @updatedAt
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([lastActiveDate])
 }
 
+// Append-only XP ledger. The unique key makes every award idempotent.
 model XpEvent {
   id        String   @id @default(cuid())
   userId    String
   amount    Int
-  reason    String // TASK_COMPLETED, INTERVIEW_COMPLETED, STREAK_BONUS...
-  refId     String?
+  reason    XpReason
+  refId     String // task, roadmap item, "<days>:<streak start>" or interview session id
   createdAt DateTime @default(now())
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  @@unique([userId, reason, refId])
   @@index([userId, createdAt])
 }
 

@@ -216,9 +216,11 @@ function PathStoneBody({ goal, roadmap }: { goal: ActiveGoal | null; roadmap: Ro
     case "COMPLETED":
       return (
         <>
-          <p className="mt-3 text-[15px] text-on-dark-muted tabular-nums">
+          <Readiness value={roadmap.readiness} />
+          <p className="mt-4 text-[15px] text-on-dark-muted tabular-nums">
             {roadmap.itemCount} {roadmap.itemCount === 1 ? "module" : "modules"}
-            {roadmap.firstItems.length ? ". Starting with:" : ""}
+            {roadmap.currentPhase ? ` · now in ${roadmap.currentPhase}` : ""}
+            {roadmap.firstItems.length ? ". Next:" : ""}
           </p>
           {roadmap.firstItems.length ? (
             <ol className="mt-2 flex list-decimal flex-col gap-1 pl-5 text-[15px] leading-snug text-on-dark marker:text-on-dark-muted">
@@ -241,6 +243,30 @@ function PathStoneBody({ goal, roadmap }: { goal: ActiveGoal | null; roadmap: Ro
         </>
       );
   }
+}
+
+/** Readiness on dark clay: a pressed track with a mint fill and the number in words. */
+function Readiness({ value }: { value: number }) {
+  const percent = Math.round(value * 100);
+  return (
+    <div className="mt-4 flex flex-col gap-2">
+      <p className="flex items-baseline justify-between text-[15px] font-semibold text-on-dark tabular-nums">
+        <span>Ready</span>
+        <span>{percent}%</span>
+      </p>
+      <div
+        role="progressbar"
+        aria-label="Readiness for your goal"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={percent}
+        aria-valuetext={`${percent}% of required modules done`}
+        className="h-2.5 overflow-hidden rounded-full bg-pine-key shadow-[var(--clay-dark-key)]"
+      >
+        <div className="h-full rounded-full bg-mint" style={{ width: `${percent}%` }} />
+      </div>
+    </div>
+  );
 }
 
 function ProfileSheet({ user }: { user: ProfileSummary }) {

@@ -12,7 +12,7 @@ import { ADAPT, PREPARE_RETRY_MS } from "./config";
 import type { GradeFeedback, ItemView, TaskSummary, TaskView } from "./types";
 
 const taskSelect = {
-  id: true, type: true, order: true, status: true, required: true, reason: true, content: true,
+  id: true, type: true, order: true, status: true, required: true, reason: true, content: true, xp: true,
   libraryUnit: { select: { title: true } },
 } satisfies Prisma.TaskSelect;
 
@@ -29,6 +29,7 @@ function summarise(task: SummaryRow): TaskSummary {
     required: task.required,
     reason: task.reason,
     estMinutes: content ? Math.max(1, Math.round(content.estMinutes)) : sharedMinutes[task.type],
+    xp: task.xp,
   };
 }
 
@@ -181,4 +182,47 @@ function publicContent(task: SummaryRow & { libraryUnit: { title: string; conten
       return taskContent?.type === task.type ? taskContent : null;
     }
   }
+}
+
+export type TodayTask = TaskSummary & { itemId: string; itemTitle: string };
+export type TodayView =
+  | { kind: "tasks"; tasks: TodayTask[] }
+  | { kind: "start"; item: { id: string; title: string; estHours: number | null } }
+  | { kind: "waiting" }
+  | { kind: "done" };
+
+/** The dashboard's "Today": the next few open tasks of started items, else the next item to start (PHASE_6_PLAN § 5.1). */
+export async function loadTodayView(userId: string, roadmapId: string, limit = 3): Promise<TodayView> {
+  const db = getDatabase();
+  const where = { id: roadmapId, userId, status: "ACTIVE" as const };
+  const tasks = await db.task.findMany({
+    where: {
+      status: { in: ["TODO", "IN_PROGRESS"] },
+      roadmapItem: { status: "IN_PROGRESS", roadmap: where },
+    },
+    orderBy: [{ roadmapItem: { order: "asc" } }, { order: "asc" }],
+    take: limit,
+    select: {
+      ...taskSelect,
+      roadmapItem: { select: { id: true, libraryModule: { select: { title: true } } } },
+    },
+  });
+  if (tasks.length) {
+    return {
+      kind: "tasks",
+      tasks: tasks.map((task) => ({
+        ...summarise(task),
+        itemId: task.roadmapItem.id,
+        itemTitle: task.roadmapItem.libraryModule.title,
+      })),
+    };
+  }
+  const next = await db.roadmapItem.findFirst({
+    where: { status: { in: ["AVAILABLE", "IN_PROGRESS"] }, roadmap: where },
+    orderBy: { order: "asc" },
+    select: { id: true, estHours: true, libraryModule: { select: { title: true } } },
+  });
+  if (next) return { kind: "start", item: { id: next.id, title: next.libraryModule.title, estHours: next.estHours } };
+  const open = await db.roadmapItem.count({ where: { status: "LOCKED", roadmap: where } });
+  return open ? { kind: "waiting" } : { kind: "done" };
 }

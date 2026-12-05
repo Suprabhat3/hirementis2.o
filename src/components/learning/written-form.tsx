@@ -5,6 +5,8 @@ import { useActionState, useEffect, useId, useRef, useState, type ReactNode } fr
 import { GRADING } from "@/modules/learning/config";
 import type { GradeFeedback, LearningActionState } from "@/modules/learning/types";
 
+import { XpToast } from "@/components/gamification/xp-toast";
+
 import { ActionMessage } from "./action-form";
 import { GradePanel } from "./grade-panel";
 
@@ -60,6 +62,7 @@ export function WrittenForm({ action, lastGrade, canSubmit, writeUp = false, chi
         {feedback ? `Review ready. ${feedback.passed ? "Passed." : "Review failed."} Score: ${Math.round(feedback.score * 10)} out of 10.` : ""}
       </p>
       {feedback ? <GradePanel feedback={feedback} headingRef={resultHeading} /> : null}
+      {state.award && state.feedback ? <XpToast award={state.award} /> : null}
     </>
   );
 }

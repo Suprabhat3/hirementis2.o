@@ -92,6 +92,10 @@ function TaskRows({ itemId, tasks }: { itemId: string; tasks: TaskSummary[] }) {
             </Link>
             <p className="mt-1 text-sm text-ink-2 tabular-nums">
               {TASK_TYPE_LABELS[task.type]} · {task.estMinutes} min{task.required ? "" : " · Optional"}
+              {/* Only open tasks: completions from before Phase 6 earned no XP (no backfill). */}
+              {task.status === "TODO" || task.status === "IN_PROGRESS" ? (
+                <> · <span className="font-semibold text-amber-ink">+{task.xp} XP</span></>
+              ) : null}
             </p>
             {task.reason ? <p className="mt-1 max-w-[68ch] leading-relaxed wrap-anywhere text-ink-2">{task.reason}</p> : null}
           </div>

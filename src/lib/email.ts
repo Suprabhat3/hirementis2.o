@@ -23,10 +23,13 @@ export async function sendEmail({
   to,
   subject,
   react,
+  headers,
 }: {
   to: string;
   subject: string;
   react: ReactElement;
+  /** Extra headers, e.g. List-Unsubscribe for reminder emails. */
+  headers?: Record<string, string>;
 }) {
   const env = getServerEnv();
   if (!env.RESEND_API_KEY || !env.AUTH_EMAIL_FROM) {
@@ -44,6 +47,7 @@ export async function sendEmail({
     to,
     subject,
     react,
+    headers,
   });
 
   if (error) throw new Error(`Resend rejected the email (${error.name}).`);

@@ -3,8 +3,13 @@ import "server-only";
 import type { Prisma } from "@/generated/prisma/client";
 import type { ItemStatus } from "@/generated/prisma/enums";
 import type { ModuleOutline } from "@/lib/ai/schemas/roadmap";
+import { type Award, recordProgress } from "@/modules/gamification/award";
+import { XP } from "@/modules/gamification/config";
+import type { ProgressAward } from "@/modules/gamification/types";
 
 import { topicMatcher } from "./topic";
+
+const GRADED = new Set(["QUIZ", "WRITTEN", "PRACTICE", "PROJECT"]);
 
 export async function lockActiveItem(tx: Prisma.TransactionClient, itemId: string, userId: string): Promise<boolean> {
   // Lock the parent first so sibling completions see each other's final state.
@@ -24,15 +29,44 @@ export async function lockActiveItem(tx: Prisma.TransactionClient, itemId: strin
   return !!item;
 }
 
-export async function completeTask(tx: Prisma.TransactionClient, taskId: string, itemId: string): Promise<void> {
-  await tx.task.updateMany({
+/**
+ * Completes a task, then its item when that was the last required task, and
+ * awards the XP and streak day for it (docs/PHASE_6_PLAN.md § 4.1). Returns
+ * what was earned, or null when the task was already complete.
+ */
+export async function completeTask(
+  tx: Prisma.TransactionClient,
+  taskId: string,
+  itemId: string,
+  userId: string,
+): Promise<ProgressAward | null> {
+  const { count } = await tx.task.updateMany({
     where: { id: taskId, roadmapItemId: itemId, status: { in: ["TODO", "IN_PROGRESS"] } },
     data: { status: "COMPLETED", completedAt: new Date() },
   });
-  await completeItemIfDone(tx, itemId);
+  if (!count) return null;
+
+  const task = await tx.task.findUniqueOrThrow({ where: { id: taskId }, select: { type: true, xp: true, required: true } });
+  const awards: Award[] = [{ reason: "TASK_COMPLETED", refId: taskId, amount: task.xp }];
+  // Optional follow-ups earn their own XP but no bonus (PHASE_6_PLAN § 4.1).
+  if (task.required && GRADED.has(task.type)) {
+    const scored = await tx.taskAttempt.findMany({
+      where: { taskId, userId, score: { not: null } },
+      take: 2,
+      select: { passed: true },
+    });
+    if (scored.length === 1 && scored[0].passed) {
+      awards.push({ reason: "FIRST_TRY_BONUS", refId: taskId, amount: Math.round(task.xp * XP.firstTryBonusRatio) });
+    }
+  }
+  if (await completeItemIfDone(tx, itemId)) {
+    awards.push({ reason: "ITEM_COMPLETED", refId: itemId, amount: XP.itemCompleted });
+  }
+  return recordProgress(tx, userId, awards, { activity: true });
 }
 
-export async function completeItemIfDone(tx: Prisma.TransactionClient, itemId: string): Promise<void> {
+/** Completes the item when every required task is done. True when it did. */
+export async function completeItemIfDone(tx: Prisma.TransactionClient, itemId: string): Promise<boolean> {
   const item = await tx.roadmapItem.findFirst({
     where: {
       id: itemId,
@@ -41,11 +75,12 @@ export async function completeItemIfDone(tx: Prisma.TransactionClient, itemId: s
     },
     select: { roadmapId: true },
   });
-  if (!item) return;
+  if (!item) return false;
 
   await tx.roadmapItem.update({ where: { id: itemId }, data: { status: "COMPLETED", completedAt: new Date() } });
   await recordSkillEvidence(tx, itemId);
   await unlockDependents(tx, item.roadmapId);
+  return true;
 }
 
 export async function unlockDependents(tx: Prisma.TransactionClient, roadmapId: string): Promise<void> {
@@ -65,13 +100,18 @@ export async function unlockDependents(tx: Prisma.TransactionClient, roadmapId: 
   const required = items.filter((item) => !item.optional);
   const done = required.filter((item) => resolved.has(item.id)).length;
   const complete = done === required.length;
-  await tx.roadmap.updateMany({
+  const progress = complete ? 1 : done / required.length;
+  const { count } = await tx.roadmap.updateMany({
     where: { id: roadmapId, status: "ACTIVE" },
     data: {
-      progress: complete ? 1 : done / required.length,
+      progress,
       ...(complete ? { status: "COMPLETED", completedAt: new Date() } : {}),
     },
   });
+  // Readiness is roadmap progress until interview feedback refines it (Phase 8).
+  if (count) {
+    await tx.goal.updateMany({ where: { roadmaps: { some: { id: roadmapId } } }, data: { readiness: progress } });
+  }
 }
 
 function isResolved(status: ItemStatus) {

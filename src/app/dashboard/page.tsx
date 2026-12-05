@@ -4,21 +4,26 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
 import { AppHeader } from "@/components/app/app-header";
+import { StatsStrip } from "@/components/gamification/stats-strip";
 import { readSession } from "@/modules/auth/session";
 import { creditsSummary } from "@/modules/credits/format";
 import { getCreditBalance } from "@/modules/credits/service";
+import { loadStats } from "@/modules/gamification/queries";
 import { loadActiveGoal } from "@/modules/goals/queries";
+import { loadTodayView } from "@/modules/learning/queries";
 import { ONBOARDING_COMPLETE } from "@/modules/onboarding/steps";
 import { loadProfileSummary } from "@/modules/profile/queries";
 import { loadRoadmapSummary } from "@/modules/roadmap/queries";
 
 import { ProfileSummaryView } from "./profile-summary";
+import { TodayTasks } from "./today-tasks";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
 /**
- * For now the dashboard shows the goal, where its roadmap stands, credits and
- * what onboarding saved. The rest of the dashboard comes in Phase 6.
+ * The dashboard (docs/PHASE_6_PLAN.md § 5.1): XP, level and streak, today's
+ * tasks, the goal and its roadmap with credits, then what onboarding saved.
+ * Suggested interviews and recent feedback join in Phases 7–8.
  * src/proxy.ts guards this route.
  */
 export default function DashboardPage({ searchParams }: PageProps<"/dashboard">) {
@@ -38,6 +43,7 @@ function DashboardFallback() {
   return (
     <div aria-hidden="true" className="flex flex-col gap-8">
       <div className="h-12 w-72 max-w-full rounded-full bg-sunken" />
+      <div className="h-32 rounded-card bg-sunken" />
       <div className="grid gap-8 lg:grid-cols-[340px_1fr] lg:gap-10">
         <div className="h-72 rounded-card bg-sunken" />
         <div className="h-96 rounded-paper bg-sunken" />
@@ -58,12 +64,15 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/dashboard
   }
 
   const userId = session.user.id;
-  const [user, goal, balance, roadmap] = await Promise.all([
+  const [user, goal, balance, roadmap, stats] = await Promise.all([
     loadProfileSummary(userId),
     loadActiveGoal(userId),
     getCreditBalance(userId),
     loadRoadmapSummary(userId),
+    loadStats(userId),
   ]);
+  const learning = roadmap?.status === "ACTIVE";
+  const today = learning ? await loadTodayView(userId, roadmap.id) : null;
   const firstName = user.name.split(" ")[0];
 
   return (
@@ -80,6 +89,8 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/dashboard
               : "This is everything saved in your profile. Your roadmap will be built from it, so keep it current."}
         </p>
       </div>
+      {learning || stats.totalXp ? <StatsStrip stats={stats} /> : null}
+      {today ? <TodayTasks today={today} /> : null}
       <ProfileSummaryView user={user} goal={goal} roadmap={roadmap} credits={creditsSummary(balance, user.timezone)} />
     </div>
   );
