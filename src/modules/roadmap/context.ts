@@ -3,7 +3,7 @@ import "server-only";
 import { z } from "zod";
 
 import { getDatabase } from "@/lib/db";
-import { quickCheckSchema, type QuickCheckRecord } from "@/lib/ai/schemas/roadmap";
+import { quickCheckSchema, type ItemFocus, type QuickCheckRecord, type RoadmapPlanRecord } from "@/lib/ai/schemas/roadmap";
 
 /*
  * What roadmap prompts read about the user: the personal profile document,
@@ -33,6 +33,17 @@ const quickCheckRecordSchema = z.object({
 export function readQuickCheck(value: unknown): QuickCheckRecord | null {
   const parsed = quickCheckRecordSchema.safeParse(value);
   return parsed.success ? parsed.data : null;
+}
+
+export function readPlan(value: unknown): RoadmapPlanRecord | null {
+  if (!value || typeof value !== "object" || !Array.isArray((value as RoadmapPlanRecord).phases)) return null;
+  return value as RoadmapPlanRecord;
+}
+
+export function readFocus(value: unknown): ItemFocus {
+  const focus = (value ?? {}) as Partial<ItemFocus>;
+  const strings = (list: unknown) => (Array.isArray(list) ? list.filter((s): s is string => typeof s === "string") : []);
+  return { skip: strings(focus.skip), emphasise: strings(focus.emphasise) };
 }
 
 /** Whole weeks (to one decimal) from now until a `@db.Date`, never below 0. Null without a date. */

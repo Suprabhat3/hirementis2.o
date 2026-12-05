@@ -609,7 +609,7 @@ Built: `src/modules/credits/` (plans, window, service, release-stale job), `src/
 **Done when:** a user can save a goal, sees "1 roadmap · 2 interviews left · resets …", and a test reservation is charged or refunded correctly.
 
 ### Phase 4 — Module Library & Personal Roadmap Planning (built)
-Built with the Phase 5 content writers pulled forward so the head start works: `library.unit`, `library.verify` and `task.personal` (`src/modules/library/content.ts`, `src/modules/learning/`). Task screens and grading stay in Phase 5. A unit that fails its checks twice is set to `RETIRED` and skipped rather than blocking the module.
+Built with the Phase 5 content writers pulled forward so the head start works: `library.unit`, `library.verify` and `task.personal` (`src/modules/library/content.ts`, `src/modules/learning/`). A unit that fails its checks twice is set to `RETIRED` and skipped rather than blocking the module.
 
 - `LibraryModule` and `LibraryUnit` with embeddings.
 - Vector search and the duplicate check (thresholds and size and placement rules from 5.5).
@@ -622,9 +622,9 @@ Built with the Phase 5 content writers pulled forward so the head start works: `
 
 **Done when:** two users with the same target role but different profiles get visibly different roadmaps. Modules a user needs are reused from the library when they exist and created when they don't. One credit is used per roadmap.
 
-### Phase 5 — Learning & Tasks
+### Phase 5 — Learning & Tasks (built)
 - Lazy writing of shared units, and personal tasks on opening an item.
-- Task UI for every MVP type, with grading (auto for quizzes, AI for written and project work).
+- Task UI for every MVP type, with automatic quiz grading and AI review of written, practice, and project submissions.
 - Quiz verification (`library.verify`), source links on lessons, and the **Report a problem** button.
 - Daily limits on personal task writing and grading.
 - Progress, dependency unlocks, `UserSkill` evidence, and `roadmap.adapt`.

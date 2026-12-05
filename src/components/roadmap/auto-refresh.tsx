@@ -16,7 +16,10 @@ const GIVE_UP_MS = 3 * 60_000;
  * a Refresh button instead of polling forever. Skips ticks while the tab is
  * hidden.
  */
-export function AutoRefresh() {
+export function AutoRefresh({
+  giveUpMs = GIVE_UP_MS,
+  stalledMessage = "This is taking longer than usual. Refresh to check again. If planning has stalled, we stop it within two hours and give your credit back.",
+}: { giveUpMs?: number; stalledMessage?: string | null } = {}) {
   const router = useRouter();
   // Bumped by the Refresh button to start a fresh round of polling.
   const [round, setRound] = useState(0);
@@ -25,24 +28,22 @@ export function AutoRefresh() {
   useEffect(() => {
     const started = Date.now();
     const timer = window.setInterval(() => {
-      if (Date.now() - started >= GIVE_UP_MS) {
+      if (Date.now() - started >= giveUpMs) {
         window.clearInterval(timer);
+        if (document.visibilityState === "visible") router.refresh();
         setStopped(true);
         return;
       }
       if (document.visibilityState === "visible") router.refresh();
     }, INTERVAL_MS);
     return () => window.clearInterval(timer);
-  }, [router, round]);
+  }, [giveUpMs, router, round]);
 
-  if (!stopped) return null;
+  if (!stopped || !stalledMessage) return null;
 
   return (
     <div role="status" className="flex flex-wrap items-center gap-x-4 gap-y-3">
-      <p className="text-[15px] text-ink-2">
-        This is taking longer than usual. Refresh to check again. If planning has stalled, we stop it within two hours
-        and give your credit back.
-      </p>
+      <p className="text-[15px] text-ink-2">{stalledMessage}</p>
       <button
         type="button"
         className="btn btn-clay"

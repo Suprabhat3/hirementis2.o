@@ -6,6 +6,7 @@ import {
   LockIcon,
   PlayCircleIcon,
 } from "@hugeicons/core-free-icons";
+import Link from "next/link";
 
 import type { ItemStatus } from "@/generated/prisma/enums";
 import { Icon } from "@/components/ui/icon";
@@ -15,8 +16,7 @@ import { ITEM_STATUS_LABELS, LEVEL_LABELS, hoursText } from "./labels";
 
 /*
  * A roadmap's phases, in order, and the items inside each. Every item is a
- * paper sheet (it's mostly text: why it's here, what to skip). Items aren't
- * links yet: the learning screens come in Phase 5.
+ * paper sheet with its focus and dependencies.
  */
 
 const STATUS_STYLES: Record<ItemStatus, { icon: typeof LockIcon; className: string }> = {
@@ -53,6 +53,8 @@ export function RoadmapPhases({ phases }: { phases: RoadmapView["phases"] }) {
 function Item({ item, position }: { item: RoadmapItemView; position: number }) {
   const status = STATUS_STYLES[item.status];
   const done = item.status === "COMPLETED" || item.status === "SKIPPED";
+  const locked = item.status === "LOCKED";
+  const dependencies = locked ? item.waitingOn : item.dependsOn;
   const meta = [LEVEL_LABELS[item.module.level], item.estHours != null ? `About ${hoursText(item.estHours)}` : null].filter(Boolean);
 
   return (
@@ -66,7 +68,13 @@ function Item({ item, position }: { item: RoadmapItemView; position: number }) {
             {position}
           </span>
           <div className="min-w-0">
-            <h3 className={`text-[18px] leading-snug font-bold break-words ${done ? "text-ink-2" : "text-ink"}`}>{item.module.title}</h3>
+            <h3 className={`text-[18px] leading-snug font-bold break-words ${done ? "text-ink-2" : "text-ink"}`}>
+              {locked ? item.module.title : (
+                <Link href={`/roadmap/items/${item.id}`} className="quiet-link">
+                  {item.module.title}
+                </Link>
+              )}
+            </h3>
             <p className="mt-0.5 text-[14px] text-ink-3 tabular-nums">
               {meta.join(" · ")}
               {item.optional ? <span className="font-semibold text-ink-2"> · Optional</span> : null}
@@ -91,11 +99,12 @@ function Item({ item, position }: { item: RoadmapItemView; position: number }) {
           </div>
         ) : null}
 
-        {item.dependsOn.length ? (
+        {dependencies.length ? (
           <p className="mt-4 flex items-start gap-1.5 text-[14px] text-ink-2">
             <Icon icon={Link01Icon} size={16} className="mt-0.5 shrink-0 text-ink-3" aria-hidden="true" />
             <span>
-              <span className="font-semibold text-ink">Comes after:</span> {item.dependsOn.join(", ")}
+              <span className="font-semibold text-ink">{locked ? "Waiting on" : "Comes after"}</span>{" "}
+              {dependencies.join(", ")}
             </span>
           </p>
         ) : null}

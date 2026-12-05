@@ -1,5 +1,6 @@
 import "server-only";
 
+import type { Prisma } from "@/generated/prisma/client";
 import { getDatabase } from "@/lib/db";
 import { warnOnce } from "@/lib/warn-once";
 
@@ -27,23 +28,24 @@ export function costMicros(model: string, inputTokens: number, outputTokens: num
   return Math.round(inputTokens * price.input + outputTokens * price.output);
 }
 
-/**
- * Write one AiUsage row. A failed write is logged and swallowed: metering must
- * never break the feature the user is waiting on.
- */
-export async function recordAiUsage(usage: UsageRecord) {
+/** A caller enforcing quotas in a transaction needs the meter write to succeed. */
+export async function recordAiUsage(usage: UsageRecord, transaction?: Pick<Prisma.TransactionClient, "aiUsage">) {
+  const data = {
+    userId: usage.userId ?? null,
+    feature: usage.feature,
+    model: usage.model,
+    inputTokens: usage.inputTokens,
+    outputTokens: usage.outputTokens,
+    costMicros: costMicros(usage.model, usage.inputTokens, usage.outputTokens),
+    latencyMs: usage.latencyMs,
+  };
+  if (transaction) {
+    await transaction.aiUsage.create({ data });
+    return;
+  }
+  // Existing features keep going when observational metering fails.
   try {
-    await getDatabase().aiUsage.create({
-      data: {
-        userId: usage.userId ?? null,
-        feature: usage.feature,
-        model: usage.model,
-        inputTokens: usage.inputTokens,
-        outputTokens: usage.outputTokens,
-        costMicros: costMicros(usage.model, usage.inputTokens, usage.outputTokens),
-        latencyMs: usage.latencyMs,
-      },
-    });
+    await getDatabase().aiUsage.create({ data });
   } catch (error) {
     console.error(`[ai] Could not record usage for ${usage.feature}.`, error);
   }

@@ -4,15 +4,13 @@ import { runStructured } from "@/lib/ai";
 import { roadmapQuestionsPrompt } from "@/lib/ai/prompts/roadmap-questions";
 import {
   quickCheckSchema,
-  type ItemFocus,
   type QuickCheckQuestion,
   type QuickCheckRecord,
-  type RoadmapPlanRecord,
 } from "@/lib/ai/schemas/roadmap";
 import { getDatabase } from "@/lib/db";
 import { DAILY_LIMITS } from "@/modules/credits/plans";
 
-import { buildProfileDocument, goalKey, readQuickCheck } from "./context";
+import { buildProfileDocument, goalKey, readFocus, readPlan, readQuickCheck } from "./context";
 import type { QuickCheckView, RoadmapItemView, RoadmapView } from "./types";
 
 const DAY_MS = 86_400_000;
@@ -186,6 +184,9 @@ export async function loadRoadmapView(userId: string): Promise<RoadmapView | nul
 
   const plan = readPlan(roadmap.plan);
   const titleOfItem = new Map(roadmap.items.map((item) => [item.id, item.libraryModule.title]));
+  const finishedIds = new Set(roadmap.items
+    .filter((item) => item.status === "COMPLETED" || item.status === "SKIPPED")
+    .map((item) => item.id));
 
   const items: RoadmapItemView[] = roadmap.items.map((item) => {
     const focus = readFocus(item.focus);
@@ -202,6 +203,7 @@ export async function loadRoadmapView(userId: string): Promise<RoadmapView | nul
       skip: focus.skip.filter((title) => unitTitles.has(title.trim().toLowerCase())),
       emphasise: focus.emphasise,
       dependsOn: item.dependsOn.flatMap((id) => titleOfItem.get(id) ?? []),
+      waitingOn: item.dependsOn.filter((id) => !finishedIds.has(id)).flatMap((id) => titleOfItem.get(id) ?? []),
       module: {
         id: item.libraryModule.id,
         title: item.libraryModule.title,
@@ -270,15 +272,4 @@ export async function loadRoadmapSummary(
     itemCount: roadmap._count.items,
     firstItems: roadmap.items.map((item) => item.libraryModule.title),
   };
-}
-
-function readPlan(value: unknown): RoadmapPlanRecord | null {
-  if (!value || typeof value !== "object" || !Array.isArray((value as RoadmapPlanRecord).phases)) return null;
-  return value as RoadmapPlanRecord;
-}
-
-function readFocus(value: unknown): ItemFocus {
-  const focus = (value ?? {}) as Partial<ItemFocus>;
-  const strings = (list: unknown) => (Array.isArray(list) ? list.filter((s): s is string => typeof s === "string") : []);
-  return { skip: strings(focus.skip), emphasise: strings(focus.emphasise) };
 }

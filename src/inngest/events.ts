@@ -34,6 +34,7 @@ export const roadmapItemPrepare = eventType("roadmap-item/prepare", {
   schema: z.object({
     roadmapItemId: z.string(),
     userId: z.string(),
+    requestedAt: z.string().optional(),
   }),
 });
 
@@ -42,4 +43,8 @@ export const libraryModuleWrite = eventType("library/module.write", {
   schema: z.object({
     moduleId: z.string(),
   }),
+});
+
+export const taskGraded = eventType("task/graded", {
+  schema: z.object({ attemptId: z.string(), userId: z.string() }),
 });

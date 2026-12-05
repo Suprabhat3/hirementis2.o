@@ -137,18 +137,35 @@ export const planRoadmapJob = inngest.createFunction(
     );
 
     const headStart = await step.run("pick-head-start", async () => {
-      const items = await getDatabase().roadmapItem.findMany({
-        where: { roadmapId, status: { not: "COMPLETED" } },
-        orderBy: { order: "asc" },
-        take: HEAD_START_ITEMS,
-        select: { id: true },
+      return getDatabase().$transaction(async (tx) => {
+        const [active] = await tx.$queryRaw<{ id: string }[]>`
+          SELECT id FROM "Roadmap" WHERE id = ${roadmapId} AND "userId" = ${userId} AND status = 'ACTIVE' FOR NO KEY UPDATE
+        `;
+        if (!active) return [];
+        const items = await tx.roadmapItem.findMany({
+          where: { roadmapId, status: { not: "COMPLETED" } },
+          orderBy: { order: "asc" },
+          take: HEAD_START_ITEMS,
+          select: { id: true },
+        });
+        const requestedAt = new Date();
+        const queued = await tx.roadmapItem.updateManyAndReturn({
+          where: {
+            id: { in: items.map((item) => item.id) },
+            prepareStatus: "IDLE",
+            status: { not: "SKIPPED" },
+            tasks: { none: {} },
+          },
+          data: { prepareStatus: "PREPARING", prepareRequestedAt: requestedAt },
+          select: { id: true },
+        });
+        return queued.map((item) => ({ roadmapItemId: item.id, userId, requestedAt: requestedAt.toISOString() }));
       });
-      return items.map((item) => item.id);
     });
     if (headStart.length) {
       await step.sendEvent(
         "head-start",
-        headStart.map((roadmapItemId) => roadmapItemPrepare.create({ roadmapItemId, userId })),
+        headStart.map((item) => roadmapItemPrepare.create(typeof item === "string" ? { roadmapItemId: item, userId } : item)),
       );
     }
 

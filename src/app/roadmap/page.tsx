@@ -176,6 +176,9 @@ function ActiveRoadmap({ view, nextCreditOn }: { view: RoadmapView; nextCreditOn
       <div className="flex flex-col gap-5">
         <div>
           <h1 className="text-[clamp(2rem,4vw,3rem)] leading-[1.05] font-bold tracking-[-0.03em] break-words text-ink">{view.title}</h1>
+          {view.status === "COMPLETED" ? (
+            <p className="mt-2 font-semibold text-pine-ink">Roadmap completed</p>
+          ) : null}
           {view.summary ? <p className="mt-3 max-w-[64ch] text-[17px] leading-relaxed text-ink-2">{view.summary}</p> : null}
         </div>
         {view.rebuilding ? (

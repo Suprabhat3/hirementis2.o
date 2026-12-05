@@ -145,6 +145,8 @@ export async function saveRoadmap({
 
       // A rebuild keeps what the user finished, even where the new plan leaves it out.
       if (roadmap.rebuiltFromId) {
+        // Serialize the carry-over snapshot with task completion.
+        await tx.$queryRaw`SELECT id FROM "Roadmap" WHERE id = ${roadmap.rebuiltFromId} FOR NO KEY UPDATE`;
         const done = await tx.roadmapItem.findMany({
           where: { roadmapId: roadmap.rebuiltFromId, status: "COMPLETED" },
           orderBy: { order: "asc" },
@@ -206,6 +208,8 @@ export async function saveRoadmap({
       const sequence = drafts.map((_, index) => index).sort((a, b) => drafts[a].phase - drafts[b].phase || a - b);
 
       const fit = fitToTime(drafts, sequence, roadmap.goal, plan.fitNote);
+      const required = drafts.filter((draft) => !draft.optional);
+      const progress = required.length === 0 ? 0 : required.filter((draft) => draft.carried).length / required.length;
 
       if (roadmap._count.items === 0) {
         const itemIds: string[] = [];
@@ -249,7 +253,15 @@ export async function saveRoadmap({
       };
       await tx.roadmap.update({
         where: { id: roadmapId },
-        data: { title: plan.title, summary: plan.summary, plan: record, status: "ACTIVE", failureReason: null },
+        data: {
+          title: plan.title,
+          summary: plan.summary,
+          plan: record,
+          status: progress === 1 ? "COMPLETED" : "ACTIVE",
+          failureReason: null,
+          progress,
+          completedAt: progress === 1 ? new Date() : null,
+        },
       });
 
       const used = [...new Set(drafts.filter((draft) => draft.fromPlan).map((draft) => draft.moduleId))];

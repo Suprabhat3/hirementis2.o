@@ -36,6 +36,7 @@ export type RoadmapItemView = {
   emphasise: string[];
   /** Titles of the items this one waits for. */
   dependsOn: string[];
+  waitingOn: string[];
   module: { id: string; title: string; summary: string; level: ModuleLevel };
 };
 

@@ -2,12 +2,16 @@ import "server-only";
 
 import { Prisma } from "@/generated/prisma/client";
 import type { TaskType } from "@/generated/prisma/enums";
-import { runStructured } from "@/lib/ai";
+import { AiOutputError, runStructured } from "@/lib/ai";
 import { taskPersonalPrompt } from "@/lib/ai/prompts/task-personal";
 import type { ItemFocus, ModuleOutline, SkillSnapshot } from "@/lib/ai/schemas/roadmap";
 import { personalTasksSchema, type PersonalTask, type PersonalTaskContent } from "@/lib/ai/schemas/tasks";
 import { getDatabase } from "@/lib/db";
 import { DAILY_LIMITS } from "@/modules/credits/plans";
+
+import { preparationWhere, type PreparationRequest } from "./preparation";
+import { lockActiveItem } from "./progress";
+import { topicMatcher } from "./topic";
 
 /** XP for finishing a task of each type (IMPLEMENTATION_PLAN.md § 5.8). */
 export const TASK_XP: Record<TaskType, number> = {
@@ -39,10 +43,11 @@ export class ModuleNotWrittenError extends Error {
  * `rateLimited` and creates nothing when the user has reached today's cap
  * on personal tasks (DAILY_LIMITS.personalTasks).
  */
-export async function createItemTasks(roadmapItemId: string): Promise<{ created: number; rateLimited?: true }> {
+export async function createItemTasks(request: PreparationRequest): Promise<{ created: number; rateLimited?: true }> {
   const db = getDatabase();
-  const item = await db.roadmapItem.findUnique({
-    where: { id: roadmapItemId },
+  const roadmapItemId = request.roadmapItemId;
+  const item = await db.roadmapItem.findFirst({
+    where: preparationWhere(request),
     select: {
       why: true,
       focus: true,
@@ -91,9 +96,12 @@ export async function createItemTasks(roadmapItemId: string): Promise<{ created:
 
   try {
     return await db.$transaction(async (tx) => {
-      // Re-checked here: another run may have created them while the AI was writing.
-      if ((await tx.task.count({ where: { roadmapItemId } })) > 0) return { created: 0 };
+      if (!(await lockActiveItem(tx, roadmapItemId, userId))) return { created: 0 };
+      // A retry may supersede the request while the AI is writing personal tasks.
+      const current = await tx.roadmapItem.count({ where: { ...preparationWhere(request), tasks: { none: {} } } });
+      if (!current) return { created: 0 };
       const { count } = await tx.task.createMany({ data: rows });
+      await tx.roadmapItem.update({ where: { id: roadmapItemId }, data: { prepareStatus: "READY" } });
       return { created: count };
     });
   } catch (error) {
@@ -166,7 +174,9 @@ async function writePersonalTasks(input: PersonalTaskInput): Promise<PersonalTas
     userId: input.userId,
   });
 
-  return clampTasks(data.tasks).map((task) => ({ ...task, promptVersion }));
+  const tasks = clampTasks(data.tasks);
+  if (!tasks.length) throw new AiOutputError("task.personal", "no personal tasks were generated");
+  return tasks.map((task) => ({ ...task, promptVersion }));
 }
 
 /** At most three tasks and one PROJECT, whatever the model returned. */
@@ -183,8 +193,7 @@ function clampTasks(tasks: PersonalTask[]) {
  */
 function snapshotForTopic(snapshot: SkillSnapshot | null, topic: PersonalTaskInput["module"]) {
   if (!snapshot) return null;
-  const moduleWords = words([topic.title, topic.summary, ...topic.tags, ...(topic.outline?.topics ?? [])].join(" "));
-  const relevant = (...texts: string[]) => texts.some((text) => [...words(text)].some((word) => moduleWords.has(word)));
+  const relevant = topicMatcher(topic);
 
   return {
     summary: snapshot.summary,
@@ -192,16 +201,4 @@ function snapshotForTopic(snapshot: SkillSnapshot | null, topic: PersonalTaskInp
     gaps: (snapshot.gaps ?? []).filter((g) => relevant(g.skill, g.searchText)),
     skills: (snapshot.skills ?? []).filter((s) => relevant(s.name)),
   };
-}
-
-const STOP_WORDS = new Set(["of", "in", "to", "on", "an", "or", "and", "the", "for", "with", "how", "using", "into", "from", "basics", "fundamentals"]);
-
-function words(text: string) {
-  return new Set(
-    text
-      .toLowerCase()
-      .split(/[^a-z0-9+#.]+/)
-      .map((word) => word.replace(/^\.+|\.+$/g, ""))
-      .filter((word) => word.length >= 2 && !STOP_WORDS.has(word)),
-  );
 }

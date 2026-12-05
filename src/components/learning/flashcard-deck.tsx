@@ -1,0 +1,78 @@
+"use client";
+
+import { useActionState, useEffect, useRef, useState } from "react";
+
+import type { FlashcardsContent } from "@/lib/ai/schemas/library";
+import { finishFlashcards } from "@/modules/learning/actions";
+
+import { ActionMessage } from "./action-form";
+
+type Rating = { index: number; rating: "got-it" | "again" };
+
+export function FlashcardDeck({ cards, taskId, canFinish }: {
+  cards: FlashcardsContent["cards"];
+  taskId: string;
+  canFinish: boolean;
+}) {
+  const [state, submit, pending] = useActionState(finishFlashcards.bind(null, taskId), {});
+  const [ratings, setRatings] = useState<Rating[]>([]);
+  const [flipped, setFlipped] = useState(false);
+  const flipButton = useRef<HTMLButtonElement>(null);
+  const finished = useRef<HTMLHeadingElement>(null);
+  const position = ratings.length;
+  const reviews = ratings.slice(0, cards.length).filter((rating) => rating.rating === "again");
+  const reviewing = position >= cards.length;
+  const index = reviewing ? reviews[position - cards.length]?.index : position;
+  const card = index === undefined ? undefined : cards[index];
+
+  useEffect(() => {
+    if (position) (flipButton.current ?? finished.current)?.focus();
+  }, [position]);
+
+
+  if (!card || index === undefined) {
+    return (
+      <section className="flex flex-col items-start gap-3 rounded-paper bg-mint-wash p-5 text-pine-ink sm:p-6">
+        <h2 ref={finished} tabIndex={-1} className="text-xl font-bold">{cards.length ? "Deck reviewed" : "No cards to review"}</h2>
+        {cards.length ? <p>You’ve seen every card in this deck.</p> : null}
+        {canFinish ? (
+          <form action={submit} className="flex flex-col items-start gap-3">
+            <input type="hidden" name="ratings" value={JSON.stringify(ratings)} />
+            <ActionMessage state={state} />
+            <button type="submit" className="btn btn-pine" disabled={pending || Boolean(state.success)} aria-busy={pending || undefined}>
+              {pending ? "Saving…" : "Finish flashcards"}
+            </button>
+          </form>
+        ) : null}
+      </section>
+    );
+  }
+
+  function rate(index: number, rating: Rating["rating"]) {
+    setRatings((current) => [...current, { index, rating }]);
+    setFlipped(false);
+  }
+
+  return (
+    <section aria-label="Flashcard deck" className="flex flex-col gap-3">
+      <p className="text-sm font-semibold text-ink-2 tabular-nums">
+        {reviewing ? `Review ${position - cards.length + 1} of ${reviews.length}` : `Card ${position + 1} of ${cards.length}`}
+      </p>
+      <div id="flashcard-text" aria-live="polite" aria-atomic="true" className="flex min-h-36 flex-col justify-center gap-2 rounded-paper bg-paper p-5 shadow-paper sm:p-8">
+        <h2 className="field-label">{flipped ? "Answer" : "Prompt"}</h2>
+        <p className="text-lg leading-relaxed font-semibold whitespace-pre-wrap wrap-anywhere text-ink">{flipped ? card.back : card.front}</p>
+      </div>
+      <div className="flex flex-wrap items-center gap-3">
+        <button ref={flipButton} type="button" aria-controls="flashcard-text" className={`btn ${flipped ? "btn-clay" : "btn-pine"}`} onClick={() => setFlipped((value) => !value)}>
+          {flipped ? "Show prompt" : "Show answer"}
+        </button>
+        {flipped ? (
+          <>
+            <button type="button" className="btn btn-pine" onClick={() => rate(index, "got-it")}>Got it</button>
+            <button type="button" className="btn btn-clay" onClick={() => rate(index, "again")}>Again</button>
+          </>
+        ) : null}
+      </div>
+    </section>
+  );
+}

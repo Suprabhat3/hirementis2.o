@@ -13,6 +13,8 @@ export const AI_FEATURES = {
   "library.unit": { model: "gpt-6-luna" },
   "library.verify": { model: "gpt-6-luna" },
   "task.personal": { model: "gpt-6-luna" },
+  "task.grade": { model: "gpt-6-luna" },
+  "roadmap.adapt": { model: "gpt-6-luna" },
 } as const satisfies Record<string, { model: string }>;
 
 export type AiFeature = keyof typeof AI_FEATURES;

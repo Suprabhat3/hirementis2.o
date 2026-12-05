@@ -134,8 +134,12 @@ async function writeContent(type: UnitType, spec: string): Promise<{ content: Un
     case "QUIZ":
       return writeQuiz(spec);
     case "FLASHCARDS": {
-      const { data, promptVersion } = await generate("FLASHCARDS", flashcardsContentSchema, spec);
-      return { content: { type, ...data }, promptVersion };
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        const input = attempt === 0 ? spec : withNotes(spec, ["The flashcard deck must contain at least one card."]);
+        const { data, promptVersion } = await generate("FLASHCARDS", flashcardsContentSchema, input);
+        if (data.cards.length) return { content: { type, ...data }, promptVersion };
+      }
+      return null;
     }
   }
 }
@@ -210,7 +214,13 @@ async function verifyQuiz(spec: string, quiz: QuizContent): Promise<string[]> {
 function answerKeyProblems(quiz: QuizContent): string[] {
   const problems: string[] = [];
   if (quiz.questions.length === 0) problems.push("The quiz has no questions.");
+  if (new Set(quiz.questions.map((question) => question.id)).size !== quiz.questions.length) {
+    problems.push("Use a unique id for each question.");
+  }
   for (const q of quiz.questions) {
+    if (new Set(q.choices.map((choice) => choice.id)).size !== q.choices.length) {
+      problems.push(`${q.id}: use a unique id for each choice.`);
+    }
     if (!q.choices.some((c) => c.id === q.answerId)) {
       problems.push(`${q.id}: answerId "${q.answerId}" is not one of its choice ids.`);
     }

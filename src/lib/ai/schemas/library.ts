@@ -45,6 +45,23 @@ export type LessonContent = z.infer<typeof lessonContentSchema>;
 export type QuizContent = z.infer<typeof quizContentSchema>;
 export type FlashcardsContent = z.infer<typeof flashcardsContentSchema>;
 
+/** Address questions by position so older quizzes with repeated IDs still work. */
+export function readQuizForAttempt(value: unknown): QuizContent | undefined {
+  const quiz = quizContentSchema.safeParse(value).data;
+  if (!quiz) return undefined;
+  return {
+    questions: quiz.questions.map((question, index) => {
+      const seen = new Set<string>();
+      const choices = question.choices.filter((choice) => {
+        if (seen.has(choice.id)) return false;
+        seen.add(choice.id);
+        return true;
+      });
+      return { ...question, id: `q${index + 1}`, choices };
+    }),
+  };
+}
+
 /** LibraryUnit.content, tagged by the unit's type. */
 export type UnitContent =
   | ({ type: "LESSON" } & LessonContent)

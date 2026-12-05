@@ -6,6 +6,8 @@ import { AiUnavailableError } from "@/lib/ai";
 import { getDatabase } from "@/lib/db";
 import { writeLibraryModuleJob } from "@/modules/library/write-job";
 
+import { finishPreparation, preparationWhere, type PreparationRequest } from "./preparation";
+import { lockActiveItem } from "./progress";
 import { createItemTasks } from "./tasks";
 
 /**
@@ -14,22 +16,30 @@ import { createItemTasks } from "./tasks";
  *
  * The units are written by invoking `library/module.write` rather than here,
  * so its per-module concurrency key keeps two users opening the same module
- * from writing it twice. Without an AI key the run ends quietly; the next
- * prepare event tries again. Anything else is retried.
+ * from writing it twice. The request timestamp guards against a stale job
+ * overwriting the outcome of a retry.
  */
 export const prepareRoadmapItemJob = inngest.createFunction(
   {
     id: "roadmap-item-prepare",
     triggers: [roadmapItemPrepare],
     retries: 3,
-    concurrency: { key: "event.data.roadmapItemId", limit: 1 },
+    // Personal task generation checks a per-user budget, including across items.
+    concurrency: { key: "event.data.userId", limit: 1 },
+    onFailure: async ({ event }) => {
+      const original = event.data.event;
+      const request = readRequest(original);
+      if (request) await finishPreparation(request, "FAILED");
+    },
   },
   async ({ event, step }) => {
-    const { roadmapItemId, userId } = event.data;
+    const request = readRequest(event);
+    if (!request) return { skipped: "invalid_request" };
 
-    const item = await step.run("load-item", async () => {
+    const item = await step.run("load-preparation-request", async () => {
+      if (!event.data.requestedAt) await adoptLegacyRequest(request);
       const found = await getDatabase().roadmapItem.findFirst({
-        where: { id: roadmapItemId, roadmap: { userId } },
+        where: preparationWhere(request),
         select: {
           libraryModuleId: true,
           _count: { select: { tasks: true } },
@@ -43,9 +53,11 @@ export const prepareRoadmapItemJob = inngest.createFunction(
         needsUnits: found.libraryModule._count.units > 0,
       };
     });
-    // Not this user's item (or gone), or already prepared.
-    if (!item) return { skipped: "not_found" };
-    if (item.hasTasks) return { skipped: "already_prepared" };
+    if (!item) return { skipped: "inactive_request" };
+    if (item.hasTasks) {
+      await step.run("ready-existing-tasks", () => finishPreparation(request, "READY"));
+      return { skipped: "already_prepared" };
+    }
 
     if (item.needsUnits) {
       const written = await step.invoke("write-module", {
@@ -53,21 +65,59 @@ export const prepareRoadmapItemJob = inngest.createFunction(
         data: { moduleId: item.moduleId },
         timeout: "1h",
       });
-      if (written.unavailable) return { skipped: "ai_unavailable" };
+      if (written.unavailable) {
+        await step.run("failed-writing-module", () => finishPreparation(request, "FAILED"));
+        return { skipped: "ai_unavailable" };
+      }
     }
 
     const outcome = await step.run("create-tasks", async () => {
       try {
-        return await createItemTasks(roadmapItemId);
+        return await createItemTasks(request);
       } catch (error) {
         if (error instanceof AiUnavailableError) return null;
         throw error;
       }
     });
-    if (!outcome) return { skipped: "ai_unavailable" };
-    // Today's personal-task cap is reached; opening the item later prepares it.
-    if (outcome.rateLimited) return { skipped: "rate_limited" };
+    if (!outcome) {
+      await step.run("failed-writing-tasks", () => finishPreparation(request, "FAILED"));
+      return { skipped: "ai_unavailable" };
+    }
+    if (outcome.rateLimited) {
+      await step.run("personal-task-limit", () => finishPreparation(request, "RATE_LIMITED"));
+      return { skipped: "rate_limited" };
+    }
+    if (!outcome.created) await step.run("reconcile-ready", () => finishPreparation(request, "READY"));
 
     return { created: outcome.created };
   },
 );
+
+function readRequest(event: { data?: { roadmapItemId: string; userId: string; requestedAt?: string }; ts?: number }): PreparationRequest | null {
+  if (!event.data) return null;
+  const requestedAt = new Date(event.data.requestedAt ?? event.ts ?? 0);
+  if (!Number.isFinite(requestedAt.getTime())) return null;
+  return { ...event.data, requestedAt: requestedAt.toISOString() };
+}
+
+// Phase 4 events already in flight had no request timestamp.
+async function adoptLegacyRequest(request: PreparationRequest) {
+  const requestedAt = new Date(request.requestedAt);
+  await getDatabase().$transaction(async (tx) => {
+    if (!(await lockActiveItem(tx, request.roadmapItemId, request.userId))) return;
+    await tx.roadmapItem.updateMany({
+      where: {
+        id: request.roadmapItemId,
+        status: { in: ["LOCKED", "AVAILABLE", "IN_PROGRESS"] },
+        OR: [
+          { prepareStatus: "IDLE" },
+          {
+            prepareStatus: "PREPARING",
+            OR: [{ prepareRequestedAt: null }, { prepareRequestedAt: { lte: requestedAt } }],
+          },
+        ],
+      },
+      data: { prepareStatus: "PREPARING", prepareRequestedAt: requestedAt },
+    });
+  });
+}

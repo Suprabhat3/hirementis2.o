@@ -49,6 +49,22 @@ enum ItemStatus {
   SKIPPED
 }
 
+enum PrepareStatus {
+  IDLE
+  PREPARING
+  READY
+  RATE_LIMITED
+  FAILED
+}
+
+enum ReportReason {
+  WRONG_ANSWER
+  INCORRECT_FACT
+  BROKEN_LINK
+  UNCLEAR
+  OTHER
+}
+
 enum ModuleLevel {
   FOUNDATION
   CORE
@@ -215,6 +231,7 @@ model User {
   roadmaps        Roadmap[]
   creditUses      CreditUse[]
   taskAttempts    TaskAttempt[]
+  contentReports  ContentReport[]
   xpEvents        XpEvent[]
   badges          UserBadge[]
   interviews      InterviewSession[]
@@ -422,6 +439,7 @@ model LibraryUnit {
   createdAt DateTime      @default(now())
   module    LibraryModule @relation(fields: [moduleId], references: [id], onDelete: Cascade)
   tasks     Task[]
+  reports   ContentReport[]
 
   @@unique([moduleId, order])
 }
@@ -491,6 +509,8 @@ model RoadmapItem {
   status          ItemStatus         @default(LOCKED)
   addedBy         String             @default("plan") // plan | adapt
   startedAt       DateTime?
+  prepareStatus      PrepareStatus @default(IDLE)
+  prepareRequestedAt DateTime?
   completedAt     DateTime?
   roadmap         Roadmap            @relation(fields: [roadmapId], references: [id], onDelete: Cascade)
   libraryModule   LibraryModule      @relation(fields: [libraryModuleId], references: [id], onDelete: Restrict)
@@ -513,6 +533,8 @@ model Task {
   xp            Int
   required      Boolean       @default(true)
   status        TaskStatus    @default(TODO)
+  completedAt   DateTime?
+  adaptedFromId String?       @unique
   createdAt     DateTime      @default(now())
   attempts      TaskAttempt[]
   roadmapItem   RoadmapItem   @relation(fields: [roadmapItemId], references: [id], onDelete: Cascade)
@@ -530,12 +552,30 @@ model TaskAttempt {
   score      Float?
   passed     Boolean
   feedback   Json?
+  promptVer  String?
   createdAt  DateTime @default(now())
   task       Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
   user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([taskId, createdAt])
   @@index([userId, createdAt])
+}
+
+model ContentReport {
+  id            String       @id @default(cuid())
+  userId        String
+  libraryUnitId String
+  taskId        String?
+  reason        ReportReason
+  note          String?      @db.VarChar(1000)
+  resolvedAt    DateTime?
+  createdAt     DateTime     @default(now())
+  submittedAt   DateTime[]   @default([]) // Rolling quota includes edits to an existing report.
+  user          User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  libraryUnit   LibraryUnit  @relation(fields: [libraryUnitId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, libraryUnitId])
+  @@index([libraryUnitId, resolvedAt])
 }
 
 // ---------- Credits ----------

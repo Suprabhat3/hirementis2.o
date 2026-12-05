@@ -46,4 +46,7 @@ export const DAILY_LIMITS = {
   quickChecks: 6,
   /** Writing personal tasks for a roadmap item. */
   personalTasks: 12,
+  grades: 20,
+  adaptations: 6,
+  reports: 20,
 } as const;

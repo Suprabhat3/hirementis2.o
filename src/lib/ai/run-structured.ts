@@ -5,6 +5,8 @@ import { createHash } from "node:crypto";
 import { zodTextFormat } from "openai/helpers/zod";
 import type { z } from "zod";
 
+import type { Prisma } from "@/generated/prisma/client";
+
 import { getOpenAI } from "./client";
 import { AI_FEATURES, type AiFeature } from "./models";
 import { recordAiUsage } from "./usage";
@@ -29,6 +31,9 @@ type RunStructuredOptions<Schema extends z.ZodType> = {
   /** Who the call is for, for AiUsage and OpenAI abuse monitoring. Null for system jobs. */
   userId: string | null;
   maxOutputTokens?: number;
+  timeoutMs?: number;
+  /** Meter through the existing connection when the caller holds a transaction lock. */
+  usageDb?: Pick<Prisma.TransactionClient, "aiUsage">;
 };
 
 /**
@@ -48,6 +53,8 @@ export async function runStructured<Schema extends z.ZodType>({
   schemaName,
   userId,
   maxOutputTokens,
+  timeoutMs,
+  usageDb,
 }: RunStructuredOptions<Schema>): Promise<{ data: z.output<Schema>; model: string; promptVersion: string }> {
   const model = AI_FEATURES[feature].model;
   const startedAt = performance.now();
@@ -62,7 +69,7 @@ export async function runStructured<Schema extends z.ZodType>({
     // Resumes and job posts are personal data: don't keep them on OpenAI's side.
     store: false,
     safety_identifier: userId ? createHash("sha256").update(userId).digest("hex") : undefined,
-  });
+  }, timeoutMs === undefined ? undefined : { timeout: timeoutMs, maxRetries: 0 });
 
   await recordAiUsage({
     userId,
@@ -71,7 +78,7 @@ export async function runStructured<Schema extends z.ZodType>({
     inputTokens: response.usage?.input_tokens ?? 0,
     outputTokens: response.usage?.output_tokens ?? 0,
     latencyMs: Math.round(performance.now() - startedAt),
-  });
+  }, usageDb);
 
   if (response.status === "incomplete") {
     throw new AiOutputError(feature, `cut off (${response.incomplete_details?.reason ?? "unknown reason"})`);
