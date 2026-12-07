@@ -650,7 +650,9 @@ Build plan and decisions: [PHASE_7_PLAN.md](PHASE_7_PLAN.md). Changes from below
 
 **Done when:** a user completes a live voice interview started from a roadmap item. The session, transcript and recordings are stored, and exactly one credit is used.
 
-### Phase 8 — Feedback Reports
+### Phase 8 — Feedback Reports (built)
+Build plan and decisions: [PHASE_8_PLAN.md](PHASE_8_PLAN.md). Changes from below: reports only for charged calls (2+ minutes), the overall score and verdict are computed in code, filler words are verbal crutches (Deepgram drops um/uh), and a failed report refunds the credit with a free Try again.
+
 Feedback generation, delivery metrics, a report UI with synced playback, `UserSkill` updates, follow-up tasks on the roadmap, and comparison with earlier attempts.
 
 **Done when:** a detailed report appears after every interview, and the skill snapshot and roadmap update from it.

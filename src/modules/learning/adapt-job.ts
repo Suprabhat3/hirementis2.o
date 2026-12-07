@@ -57,7 +57,8 @@ async function remainingFollowUps(db: Prisma.TransactionClient, itemId: string, 
     ) AS adapted
   `;
   if (row?.adapted) return 0;
-  const existing = await db.task.count({ where: { roadmapItemId: itemId, required: false } });
+  // Interview follow-ups (docs/PHASE_8_PLAN.md § 1) don't use up this limit.
+  const existing = await db.task.count({ where: { roadmapItemId: itemId, required: false, interviewSessionId: null } });
   return Math.max(0, ADAPT.maxFollowUpsPerItem - existing);
 }
 

@@ -2,6 +2,7 @@ import "server-only";
 
 import { releaseStaleCreditsJob } from "@/modules/credits/release-stale-job";
 import { streakAtRiskEmailJob, streakEvaluateJob } from "@/modules/gamification/streak-job";
+import { reportInterviewJob } from "@/modules/feedback/report-job";
 import { finishInterviewJob, reconcileInterviewJob, recoverInterviewJobs } from "@/modules/interviews/finish-job";
 import { planInterviewJob } from "@/modules/interviews/plan-job";
 import { adaptTaskJob } from "@/modules/learning/adapt-job";
@@ -15,4 +16,5 @@ export const functions = [
   parseResumeJob, releaseStaleCreditsJob, planRoadmapJob, prepareRoadmapItemJob, writeLibraryModuleJob, adaptTaskJob,
   streakEvaluateJob, streakAtRiskEmailJob,
   planInterviewJob, finishInterviewJob, reconcileInterviewJob, recoverInterviewJobs,
+  reportInterviewJob,
 ];

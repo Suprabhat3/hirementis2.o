@@ -33,6 +33,8 @@ export type TaskSummary = {
   status: TaskStatus;
   required: boolean;
   reason: string | null;
+  /** Set when an interview feedback report added this follow-up (Phase 8). */
+  interviewId: string | null;
   estMinutes: number;
   /** XP for completing it (bonuses not included). */
   xp: number;

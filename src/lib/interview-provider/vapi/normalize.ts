@@ -7,6 +7,9 @@ const messageSchema = z.object({
   message: z.string().optional(),
   secondsFromStart: z.number().optional(),
   time: z.number().optional(),
+  // Epoch ms when the speaker stopped (verify against the saved fixture). Gives real
+  // speaking time for delivery metrics instead of "until the next turn began".
+  endTime: z.number().optional(),
 });
 
 export const artifactSchema = z.object({
@@ -54,14 +57,21 @@ export function normalizeEndReport(raw: unknown): EndedCall {
     if (!speaker) return [];
     const offset = data.secondsFromStart !== undefined ? data.secondsFromStart * 1000
       : data.time !== undefined && startedAt ? data.time - +startedAt : 0;
-    return [{ speaker, text: data.message.trim(), startMs: Math.max(0, Math.round(Math.min(offset, durationMs ?? offset))) }];
+    const startMs = Math.max(0, Math.round(Math.min(offset, durationMs ?? offset)));
+    const spokenMs = data.time !== undefined && data.endTime !== undefined && data.endTime >= data.time
+      ? Math.round(data.endTime - data.time) : null;
+    return [{ speaker, text: data.message.trim(), startMs, spokenMs }];
   }).sort((a, b) => a.startMs - b.startMs);
 
   return {
     providerCallId, startedAt, endedAt,
     endedReason: event.endedReason ?? call?.endedReason ?? "unknown",
     costCents: cost == null ? null : Math.round(cost * 100),
-    turns: turns.map((turn, index) => ({ ...turn, endMs: turns[index + 1]?.startMs ?? durationMs ?? turn.startMs })),
+    turns: turns.map(({ spokenMs, ...turn }, index) => {
+      const nextStart = turns[index + 1]?.startMs ?? durationMs ?? turn.startMs;
+      // A real end never runs past the next turn; without one, the turn lasts until the next.
+      return { ...turn, endMs: spokenMs === null ? nextStart : Math.max(turn.startMs, Math.min(turn.startMs + spokenMs, nextStart)) };
+    }),
     recordingRef: artifact?.recordingUrl ?? artifact?.recording?.mono?.combinedUrl ?? event.recordingUrl ?? call?.recordingUrl ?? null,
     raw,
   };

@@ -77,11 +77,11 @@ export function signedFileUrl(filePath: string, expiresInSeconds = 300) {
   return client.helper.buildSrc({ urlEndpoint, src: filePath, signed: true, expiresIn: expiresInSeconds });
 }
 
-export async function signedFileUrlById(fileId: string) {
+export async function signedFileUrlById(fileId: string, expiresInSeconds?: number) {
   const { client } = getStorage();
   const file = await client.files.get(fileId);
   if (!file.filePath) throw new Error("ImageKit returned no file path.");
-  return signedFileUrl(file.filePath);
+  return signedFileUrl(file.filePath, expiresInSeconds);
 }
 
 /** Download a private file's bytes on the server (for example, to extract resume text). */

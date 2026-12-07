@@ -8,16 +8,19 @@ import { INTERVIEW_TYPES, interviewTypeLabel, type InterviewLength, type Practic
 const field = "w-full rounded-well border border-line-strong bg-paper px-3 py-2.5 text-ink";
 const legend = "mb-2 font-bold text-ink";
 
-export function NewInterviewForm({ topics, selectedItem, lengths }: {
+export function NewInterviewForm({ topics, selectedItem, lengths, presetType, presetTopic = "", presetMinutes }: {
   topics: { id: string; title: string }[];
   selectedItem: string;
   lengths: InterviewLength[];
+  presetType?: PracticeType;
+  presetTopic?: string;
+  presetMinutes?: number;
 }) {
-  const [type, setType] = useState<PracticeType>("TECHNICAL");
+  const [type, setType] = useState<PracticeType>(presetType ?? "TECHNICAL");
   const [mode, setMode] = useState(selectedItem ? "roadmap" : "topic");
   const [item, setItem] = useState(selectedItem);
-  const [topic, setTopic] = useState("");
-  const [duration, setDuration] = useState(lengths[0]);
+  const [topic, setTopic] = useState(presetTopic);
+  const [duration, setDuration] = useState(lengths.find((length) => length === presetMinutes) ?? lengths[0]);
   const [state, action, pending] = useActionState(createInterview, null);
   return (
     <form action={action} className="mt-6 flex flex-col items-start gap-5 rounded-paper bg-paper p-5 sm:p-7">

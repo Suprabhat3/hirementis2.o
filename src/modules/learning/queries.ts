@@ -13,7 +13,7 @@ import type { GradeFeedback, ItemView, TaskSummary, TaskView } from "./types";
 
 const taskSelect = {
   id: true, type: true, order: true, status: true, required: true, reason: true, content: true, xp: true,
-  libraryUnit: { select: { title: true } },
+  interviewSessionId: true, libraryUnit: { select: { title: true } },
 } satisfies Prisma.TaskSelect;
 
 type SummaryRow = Prisma.TaskGetPayload<{ select: typeof taskSelect }>;
@@ -28,6 +28,7 @@ function summarise(task: SummaryRow): TaskSummary {
     status: task.status,
     required: task.required,
     reason: task.reason,
+    interviewId: task.interviewSessionId,
     estMinutes: content ? Math.max(1, Math.round(content.estMinutes)) : sharedMinutes[task.type],
     xp: task.xp,
   };
@@ -60,7 +61,8 @@ export async function loadItemView(userId: string, itemId: string): Promise<Item
   const focus = readFocus(item.focus);
   const unitTitles = new Set(item.libraryModule.units.map((unit) => unit.title.trim().toLowerCase()));
   const canAdapt = item.roadmap.status === "ACTIVE" && ["IN_PROGRESS", "COMPLETED"].includes(item.status)
-    && item.tasks.filter((task) => !task.required).length < ADAPT.maxFollowUpsPerItem;
+    // Interview follow-ups (Phase 8) have their own limit, so they don't count here.
+    && item.tasks.filter((task) => !task.required && !task.interviewSessionId).length < ADAPT.maxFollowUpsPerItem;
   const waitingForFollowUps = canAdapt && await hasPendingAdaptation(userId, item.tasks);
   return {
     id: item.id,

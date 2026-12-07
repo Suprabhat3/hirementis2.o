@@ -98,6 +98,11 @@ function TaskRows({ itemId, tasks }: { itemId: string; tasks: TaskSummary[] }) {
               ) : null}
             </p>
             {task.reason ? <p className="mt-1 max-w-[68ch] leading-relaxed wrap-anywhere text-ink-2">{task.reason}</p> : null}
+            {task.interviewId ? (
+              <Link href={`/interviews/${task.interviewId}`} className="quiet-link mt-1 inline-flex min-h-11 items-center text-sm">
+                Open the interview report
+              </Link>
+            ) : null}
           </div>
           <span className={`inline-flex shrink-0 items-center rounded-chip px-3 py-1 text-sm font-semibold ${statusStyle[task.status]}`}>
             {TASK_STATUS_LABELS[task.status]}

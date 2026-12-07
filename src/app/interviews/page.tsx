@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { Illustration } from "@/components/art/illustration";
+import { ScoreTag } from "@/components/feedback/score-tag";
 import { BackLink, LearningFallback } from "@/components/learning/learning-shell";
 import { getInterviewProvider } from "@/lib/interview-provider";
 import { getCreditBalance } from "@/modules/credits/service";
@@ -46,14 +48,29 @@ async function InterviewHistory() {
                         <time dateTime={interview.createdAt.toISOString()}>{dateFormat.format(interview.createdAt)}</time>
                       </p>
                     </div>
-                    <span className="rounded-full bg-sunken px-3 py-1 text-sm font-semibold text-ink-2">
-                      {interviewTypeLabel(interview.status)}
-                    </span>
+                    {interview.report?.status === "DONE" && interview.report.overallScore !== null ? (
+                      <ScoreTag score={interview.report.overallScore} />
+                    ) : (
+                      <span className="rounded-full bg-sunken px-3 py-1 text-sm font-semibold text-ink-2">
+                        {interview.report?.status === "PENDING" || interview.report?.status === "PROCESSING" ? "Writing report"
+                          : interviewTypeLabel(interview.status)}
+                      </span>
+                    )}
                   </Link>
                 </li>
               ))}
             </ul>
-          ) : <p className="rounded-paper bg-paper p-6 text-ink-2">Your interviews will appear here after you create one.</p>}
+          ) : (
+            <div className="flex flex-col items-center gap-4 rounded-paper bg-paper px-6 py-10 text-center shadow-paper sm:flex-row sm:text-left">
+              <Illustration name="empty-no-reports" className="w-36 shrink-0" />
+              <div>
+                <p className="font-semibold text-ink">No interviews yet</p>
+                <p className="mt-1 max-w-[48ch] text-ink-2">
+                  After each mock interview you’ll get a report here: a score for every answer, what to try next time, and how your delivery came across.
+                </p>
+              </div>
+            </div>
+          )}
         </section>
       </div>
     </>

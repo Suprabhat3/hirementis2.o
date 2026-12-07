@@ -64,7 +64,10 @@ export function listInterviews(userId: string) {
   return getDatabase().interviewSession.findMany({
     where: { userId },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-    select: { id: true, type: true, focus: true, durationMin: true, status: true, createdAt: true },
+    select: {
+      id: true, type: true, focus: true, durationMin: true, status: true, createdAt: true,
+      report: { select: { status: true, overallScore: true } },
+    },
   });
 }
 
@@ -79,8 +82,8 @@ export function interviewView(userId: string, id: string) {
     where: { id, userId },
     select: {
       id: true, type: true, focus: true, durationMin: true, status: true, connectedSec: true,
-      failureReason: true, audioFileId: true, connectAttempts: true, callToken: true,
-      turns: { orderBy: { index: "asc" }, select: { index: true, speaker: true, text: true, startMs: true } },
+      failureReason: true, audioFileId: true, connectAttempts: true, callToken: true, createdAt: true, roadmapItemId: true,
+      turns: { orderBy: { index: "asc" }, select: { index: true, speaker: true, text: true, startMs: true, questionId: true } },
     },
   });
 }

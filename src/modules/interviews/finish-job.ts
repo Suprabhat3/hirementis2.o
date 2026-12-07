@@ -1,7 +1,7 @@
 import "server-only";
 
 import { inngest } from "@/inngest/client";
-import { interviewCallEnded, interviewStarted } from "@/inngest/events";
+import { interviewCallEnded, interviewReportRequested, interviewStarted } from "@/inngest/events";
 import { getDatabase } from "@/lib/db";
 import { getInterviewProvider } from "@/lib/interview-provider";
 import type { EndedCall } from "@/lib/interview-provider/types";
@@ -69,6 +69,8 @@ async function settleSession(sessionId: string) {
       if (charged || credit.status === "CHARGED") {
         await recordProgress(tx, session.userId, [{ reason: "INTERVIEW_COMPLETED", refId: sessionId, amount: INTERVIEW_XP }],
           { activity: true, now: endedAt });
+        // Charged calls get a feedback report (docs/PHASE_8_PLAN.md § 4.1).
+        await tx.feedbackReport.upsert({ where: { sessionId }, create: { sessionId }, update: {} });
       }
     } else {
       await settleEndedEarly(credit.id, tx);
@@ -113,7 +115,15 @@ export const finishInterviewJob = inngest.createFunction({
     if (copied) break;
     if (attempt < 3) await step.sleep(`recording-retry-${attempt}`, attempt === 1 ? "15s" : "1m");
   }
-  return step.run("save-transcript-and-settle-credit", () => settleSession(sessionId));
+  const settled = await step.run("save-transcript-and-settle-credit", () => settleSession(sessionId));
+  // Separate step, so a failed send is retried without settling again. The event id dedupes repeats.
+  await step.run("queue-report", async () => {
+    const report = await getDatabase().feedbackReport.findUnique({ where: { sessionId }, select: { status: true } });
+    if (report?.status !== "PENDING") return false;
+    await inngest.send(interviewReportRequested.create({ sessionId }, { id: `report:${sessionId}` }));
+    return true;
+  });
+  return settled;
 });
 
 /**
@@ -215,5 +225,18 @@ export const recoverInterviewJobs = inngest.createFunction({
       console.error("[interviews] Recovery lookup failed", { sessionId: id, error: error instanceof Error ? error.name : "unknown error" });
     }
   })));
-  return { expired, recovered: overdue.length };
+  // A report whose event was lost, or whose run was cancelled, is queued again. A run already
+  // in flight finishes first (one per session); the queued one then finds nothing to do.
+  const reports = await step.run("requeue-stuck-reports", async () => {
+    const stuck = await getDatabase().feedbackReport.findMany({
+      where: { status: { in: ["PENDING", "PROCESSING"] }, updatedAt: { lt: new Date(Date.now() - 30 * 60_000) } },
+      select: { sessionId: true }, orderBy: { createdAt: "asc" }, take: 25,
+    });
+    if (stuck.length) {
+      const run = Date.now();
+      await inngest.send(stuck.map(({ sessionId }) => interviewReportRequested.create({ sessionId }, { id: `report:${sessionId}:recover:${run}` })));
+    }
+    return stuck.length;
+  });
+  return { expired, recovered: overdue.length, reports };
 });

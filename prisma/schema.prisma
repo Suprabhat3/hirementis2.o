@@ -545,13 +545,17 @@ model Task {
   status        TaskStatus    @default(TODO)
   completedAt   DateTime?
   adaptedFromId String?       @unique
+  // Follow-ups written by an interview feedback report (docs/PHASE_8_PLAN.md § 1).
+  interviewSessionId String?
   createdAt     DateTime      @default(now())
   attempts      TaskAttempt[]
   roadmapItem   RoadmapItem   @relation(fields: [roadmapItemId], references: [id], onDelete: Cascade)
   libraryUnit   LibraryUnit?  @relation(fields: [libraryUnitId], references: [id], onDelete: Restrict)
+  interviewSession InterviewSession? @relation(fields: [interviewSessionId], references: [id], onDelete: SetNull)
 
   @@unique([roadmapItemId, order])
   @@index([libraryUnitId])
+  @@index([interviewSessionId])
 }
 
 model TaskAttempt {
@@ -695,6 +699,7 @@ model InterviewSession {
   artifacts        InterviewArtifact[]
   toolResults      InterviewToolResult[]
   report           FeedbackReport?
+  followUpTasks    Task[]
   createdAt        DateTime            @default(now())
   user             User                @relation(fields: [userId], references: [id], onDelete: Cascade)
   roadmapItem      RoadmapItem?        @relation(fields: [roadmapItemId], references: [id], onDelete: SetNull)
@@ -753,10 +758,20 @@ model FeedbackReport {
   summary         String?
   strengths       Json?
   improvements    Json?
-  deliveryMetrics Json?
+  deliveryMetrics Json? // DeliveryMetrics (src/modules/feedback/delivery.ts)
+  skillScores     Json? // [{ name, score, evidence }]
+  followUpItemId  String? // roadmap item the follow-up tasks went to
+  promptVersion   String?
+  error           String? // shown to the user when status is FAILED
+  attempts        Int              @default(0) // Try again presses
+  retriedAt       DateTime?
+  completedAt     DateTime?
   items           FeedbackItem[]
   createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @default(now()) @updatedAt
   session         InterviewSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt])
 }
 
 model FeedbackItem {

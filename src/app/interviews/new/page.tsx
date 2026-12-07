@@ -5,20 +5,25 @@ import { BackLink, LearningFallback } from "@/components/learning/learning-shell
 import { getInterviewProvider } from "@/lib/interview-provider";
 import { PLAN_LIMITS } from "@/modules/credits/plans";
 import { getCreditBalance } from "@/modules/credits/service";
-import { INTERVIEW_LENGTHS, VAPI_UNAVAILABLE } from "@/modules/interviews/config";
+import { INTERVIEW_LENGTHS, INTERVIEW_TYPES, type PracticeType, VAPI_UNAVAILABLE } from "@/modules/interviews/config";
 import { interviewCreditLine, listInterviewTopics, openInterview, requireInterviewUser } from "@/modules/interviews/queries";
 
 import { NewInterviewForm } from "./new-interview-form";
 
-type Props = { searchParams: Promise<{ item?: string | string[] }> };
+type Param = string | string[] | undefined;
+/** ?item= picks a roadmap item; ?type=, ?topic= and ?minutes= prefill a retake (docs/PHASE_8_PLAN.md § 1). */
+type Props = { searchParams: Promise<{ item?: Param; type?: Param; topic?: Param; minutes?: Param }> };
 
 export default function NewInterviewPage({ searchParams }: Props) {
   return <Suspense fallback={<LearningFallback />}><NewInterview searchParams={searchParams} /></Suspense>;
 }
 
 async function NewInterview({ searchParams }: Props) {
-  const { item } = await searchParams;
+  const { item, type, topic, minutes } = await searchParams;
   const selected = typeof item === "string" ? item : "";
+  const presetType = INTERVIEW_TYPES.find((option) => option === type) as PracticeType | undefined;
+  const presetTopic = typeof topic === "string" ? topic.trim().slice(0, 80) : "";
+  const presetMinutes = typeof minutes === "string" ? Number(minutes) : NaN;
   const user = await requireInterviewUser(selected ? `/interviews/new?item=${encodeURIComponent(selected)}` : "/interviews/new");
   const [topics, balance, open] = await Promise.all([
     listInterviewTopics(user.id), getCreditBalance(user.id), openInterview(user.id),
@@ -42,6 +47,9 @@ async function NewInterview({ searchParams }: Props) {
             <NewInterviewForm
               topics={topics.map(({ id, libraryModule }) => ({ id, title: libraryModule.title }))}
               selectedItem={selectedItem}
+              presetType={presetType}
+              presetTopic={presetTopic}
+              presetMinutes={presetMinutes}
               lengths={INTERVIEW_LENGTHS.filter((length) => length <= PLAN_LIMITS[balance.plan].interviewMaxMinutes)}
             />
           </>

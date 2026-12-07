@@ -6,6 +6,7 @@ import type { ModuleOutline } from "@/lib/ai/schemas/roadmap";
 import { type Award, recordProgress } from "@/modules/gamification/award";
 import { XP } from "@/modules/gamification/config";
 import type { ProgressAward } from "@/modules/gamification/types";
+import { refreshReadiness } from "@/modules/goals/readiness";
 
 import { topicMatcher } from "./topic";
 
@@ -108,9 +109,10 @@ export async function unlockDependents(tx: Prisma.TransactionClient, roadmapId: 
       ...(complete ? { status: "COMPLETED", completedAt: new Date() } : {}),
     },
   });
-  // Readiness is roadmap progress until interview feedback refines it (Phase 8).
+  // Readiness blends this progress with recent interview scores (docs/PHASE_8_PLAN.md § 1).
   if (count) {
-    await tx.goal.updateMany({ where: { roadmaps: { some: { id: roadmapId } } }, data: { readiness: progress } });
+    const { goalId } = await tx.roadmap.findUniqueOrThrow({ where: { id: roadmapId }, select: { goalId: true } });
+    await refreshReadiness(tx, goalId);
   }
 }
 

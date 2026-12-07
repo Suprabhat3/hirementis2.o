@@ -2,14 +2,21 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
+import { Illustration } from "@/components/art/illustration";
 import { BackLink, LearningFallback } from "@/components/learning/learning-shell";
 import { AutoRefresh } from "@/components/roadmap/auto-refresh";
 import { getDatabase } from "@/lib/db";
 import { getInterviewProvider } from "@/lib/interview-provider";
+import { INTERVIEW_CHARGE_AFTER_SECONDS } from "@/modules/credits/plans";
+import { getCreditBalance } from "@/modules/credits/service";
+import { REPORT_NOTHING_ASKED, REPORT_TOO_SHORT } from "@/modules/feedback/config";
+import { loadReport } from "@/modules/feedback/queries";
 import { formatTime, interviewTypeLabel, VAPI_UNAVAILABLE } from "@/modules/interviews/config";
-import { interviewCredit, interviewView, requireInterviewUser } from "@/modules/interviews/queries";
+import { interviewCredit, interviewCreditLine, interviewView, requireInterviewUser } from "@/modules/interviews/queries";
 
 import { CancelInterviewForm, InterviewLobby } from "./lobby";
+import { ReportView } from "./report/report-view";
+import { RetryReportForm } from "./report/retry-report";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -29,6 +36,30 @@ async function InterviewDetails({ params }: Props) {
   const refunded = credit?.status === "REFUNDED";
   const settled = credit?.status === "CHARGED" || refunded;
   const creditText = refunded ? "Your interview credit was given back." : "1 interview credit used.";
+  const report = interview.status === "COMPLETED" ? await loadReport(user.id, id) : null;
+
+  if (report?.status === "DONE") {
+    const [balance, activeRoadmaps] = await Promise.all([
+      getCreditBalance(user.id),
+      getDatabase().roadmap.count({ where: { userId: user.id, status: "ACTIVE" } }),
+    ]);
+    const canRetake = Boolean(getInterviewProvider()) && balance.interviews.left > 0;
+    const retakeHref = interview.type === "TECHNICAL" && interview.roadmapItemId
+      ? `/interviews/new?item=${encodeURIComponent(interview.roadmapItemId)}`
+      : `/interviews/new?${new URLSearchParams({ type: interview.type, minutes: String(interview.durationMin), ...(interview.focus ? { topic: interview.focus } : {}) })}`;
+    return (
+      <>
+        <BackLink href="/interviews">Back to interviews</BackLink>
+        <ReportView
+          interview={interview}
+          report={report}
+          timeZone={user.timezone}
+          retake={{ href: canRetake ? retakeHref : null, creditLine: interviewCreditLine(balance, user.timezone) }}
+          hasActiveRoadmap={activeRoadmaps > 0}
+        />
+      </>
+    );
+  }
 
   return (
     <>
@@ -69,13 +100,37 @@ async function InterviewDetails({ params }: Props) {
                   stalledMessage="Saving is taking longer than usual. Refresh to check again." />
               </>
             ) : interview.status === "COMPLETED" ? (
-              <>
-                <h2 className="text-xl font-bold text-ink">Interview complete</h2>
-                <p className="text-ink-2">{formatTime(interview.connectedSec ?? 0)} connected{settled ? ` · ${creditText}` : ""}</p>
-                {interview.audioFileId ? <a href={`/interviews/${id}/recording`} className="quiet-link">Open audio recording</a>
-                  : <p className="text-sm text-ink-2">Audio recording unavailable.</p>}
-                <p className="text-sm text-ink-2">Your feedback report arrives in a later update.</p>
-              </>
+              report?.status === "PENDING" || report?.status === "PROCESSING" ? (
+                <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:gap-6">
+                  <Illustration name="report-writing" className="w-40 shrink-0" />
+                  <div className="space-y-2">
+                    <h2 role="status" className="text-xl font-bold text-ink">Writing your report</h2>
+                    <p className="text-ink-2">
+                      We’re scoring each answer and checking your delivery. It usually takes about a minute, and we’ll email you when it’s ready.
+                    </p>
+                    <AutoRefresh giveUpMs={10 * 60_000} stalledMessage="Your report is taking longer than usual. Refresh to check again." />
+                  </div>
+                </div>
+              ) : report?.status === "FAILED" ? (
+                <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:gap-6">
+                  <Illustration name="state-error" className="w-32 shrink-0" />
+                  <div className="space-y-3">
+                    <h2 className="text-xl font-bold text-ink">{report.error === REPORT_NOTHING_ASKED ? "No report for this call" : "We couldn’t write your report"}</h2>
+                    {report.error ? <p className="text-ink-2">{report.error}</p> : null}
+                    {settled ? <p className="text-ink-2">{creditText}</p> : null}
+                    {report.error === REPORT_NOTHING_ASKED ? null : <RetryReportForm sessionId={id} />}
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <h2 className="text-xl font-bold text-ink">Interview complete</h2>
+                  <p className="text-ink-2">{formatTime(interview.connectedSec ?? 0)} connected{settled ? ` · ${creditText}` : ""}</p>
+                  <p className="text-ink-2">
+                    {(interview.connectedSec ?? 0) < INTERVIEW_CHARGE_AFTER_SECONDS ? REPORT_TOO_SHORT : "This interview finished before feedback reports were available."}
+                  </p>
+                  {interview.audioFileId ? <a href={`/interviews/${id}/recording`} className="quiet-link">Open audio recording</a> : null}
+                </>
+              )
             ) : (
               <>
                 <h2 className="text-xl font-bold text-ink">{interview.status === "ABANDONED" ? "Interview cancelled" : "Interview could not finish"}</h2>

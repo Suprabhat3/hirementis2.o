@@ -250,8 +250,10 @@ export async function loadRoadmapSummary(userId: string): Promise<{
   title: string;
   itemCount: number;
   firstItems: string[];
-  /** Share of required items done (0–1); the goal's readiness until interviews refine it. */
+  /** 0–1: roadmap progress, blended with interview scores once there are reports (docs/PHASE_8_PLAN.md § 1). */
   readiness: number;
+  /** True when interview reports count towards readiness. */
+  readinessFromInterviews: boolean;
   /** Title of the phase the next unfinished item is in. */
   currentPhase: string | null;
 } | null> {
@@ -266,7 +268,7 @@ export async function loadRoadmapSummary(userId: string): Promise<{
       title: true,
       progress: true,
       plan: true,
-      goal: { select: { readiness: true } },
+      goal: { select: { id: true, readiness: true } },
       _count: { select: { items: true } },
       items: {
         where: { status: { notIn: ["COMPLETED", "SKIPPED"] } },
@@ -278,13 +280,18 @@ export async function loadRoadmapSummary(userId: string): Promise<{
   });
   const nextPhase = roadmap.items[0]?.phase;
   const plan = readPlan(roadmap.plan);
+  const reports = await getDatabase().feedbackReport.count({
+    where: { status: "DONE", overallScore: { not: null }, session: { goalId: roadmap.goal.id } },
+  });
+  const progress = roadmap.status === "COMPLETED" ? 1 : roadmap.progress;
   return {
     id: roadmap.id,
     status: roadmap.status,
     title: roadmap.title,
     itemCount: roadmap._count.items,
     firstItems: roadmap.items.map((item) => item.libraryModule.title),
-    readiness: roadmap.status === "COMPLETED" ? 1 : Math.max(roadmap.goal.readiness, roadmap.progress),
+    readiness: reports ? roadmap.goal.readiness : progress,
+    readinessFromInterviews: reports > 0,
     currentPhase: nextPhase === undefined
       ? null
       : plan?.phases.find((phase) => phase.index === nextPhase)?.title ?? `Phase ${nextPhase + 1}`,

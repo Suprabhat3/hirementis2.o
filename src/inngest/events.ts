@@ -61,6 +61,11 @@ export const interviewCallEnded = eventType("interview/call.ended", {
   schema: z.object({ sessionId: z.string() }),
 });
 
+/** A charged interview has a PENDING FeedbackReport: write it (docs/PHASE_8_PLAN.md § 4). */
+export const interviewReportRequested = eventType("interview/report.requested", {
+  schema: z.object({ sessionId: z.string() }),
+});
+
 /** A user's streak ends tonight unless they finish a task: send the reminder (docs/PHASE_6_PLAN.md § 4.3). */
 export const streakAtRisk = eventType("streak/at-risk", {
   schema: z.object({

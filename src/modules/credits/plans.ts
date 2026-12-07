@@ -48,5 +48,8 @@ export const DAILY_LIMITS = {
   personalTasks: 12,
   grades: 20,
   adaptations: 6,
+  /** "Report a problem" flags on library units. */
   reports: 20,
+  /** "Try again" on an interview feedback report that failed (docs/PHASE_8_PLAN.md § 4.3). */
+  reportRetries: 3,
 } as const;

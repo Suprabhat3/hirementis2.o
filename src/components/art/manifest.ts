@@ -8,7 +8,7 @@
  * Width and height are the 1× display size.
  */
 export type ArtDefinition = {
-  folder: "entry" | "onboarding" | "states";
+  folder: "entry" | "onboarding" | "states" | "report";
   motion: "still" | "loop" | "once";
   width: number;
   height: number;
@@ -34,6 +34,12 @@ export const ART = {
   "state-unavailable": { folder: "states", motion: "still", width: 200, height: 200, ready: true, standIn: "faded" },
   "state-error": { folder: "states", motion: "still", width: 200, height: 200, ready: true, standIn: "tipped" },
   "loading-stones": { folder: "states", motion: "loop", width: 200, height: 100, ready: true, standIn: "wave" },
+  // docs/assets/report.md (Phase 8): coded stand-ins until delivered.
+  "report-writing": { folder: "report", motion: "loop", width: 280, height: 200, ready: false, standIn: "wave" },
+  "report-verdict-strong": { folder: "report", motion: "still", width: 160, height: 120, ready: false, standIn: "settled" },
+  "report-verdict-lean": { folder: "report", motion: "still", width: 160, height: 120, ready: false, standIn: "stones" },
+  "report-verdict-not-yet": { folder: "report", motion: "still", width: 160, height: 120, ready: false, standIn: "stones" },
+  "empty-no-reports": { folder: "report", motion: "still", width: 200, height: 200, ready: false, standIn: "stones" },
 } as const satisfies Record<string, ArtDefinition>;
 
 export type ArtName = keyof typeof ART;

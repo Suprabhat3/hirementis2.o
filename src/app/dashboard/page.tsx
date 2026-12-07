@@ -5,12 +5,14 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
 import { AppHeader } from "@/components/app/app-header";
+import { RecentFeedback } from "@/components/feedback/recent-feedback";
 import { StatsStrip } from "@/components/gamification/stats-strip";
 import { InterviewSuggestion } from "@/components/interview/interview-suggestion";
 import { getInterviewProvider } from "@/lib/interview-provider";
 import { readSession } from "@/modules/auth/session";
 import { creditsSummary } from "@/modules/credits/format";
 import { getCreditBalance } from "@/modules/credits/service";
+import { recentFeedback } from "@/modules/feedback/queries";
 import { loadStats } from "@/modules/gamification/queries";
 import { loadActiveGoal } from "@/modules/goals/queries";
 import { interviewCreditLine, suggestedInterview } from "@/modules/interviews/queries";
@@ -67,13 +69,14 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/dashboard
   }
 
   const userId = session.user.id;
-  const [user, goal, balance, roadmap, stats, suggestion] = await Promise.all([
+  const [user, goal, balance, roadmap, stats, suggestion, feedback] = await Promise.all([
     loadProfileSummary(userId),
     loadActiveGoal(userId),
     getCreditBalance(userId),
     loadRoadmapSummary(userId),
     loadStats(userId),
     getInterviewProvider() ? suggestedInterview(userId) : null,
+    recentFeedback(userId),
   ]);
   const learning = roadmap?.status === "ACTIVE";
   const today = learning ? await loadTodayView(userId, roadmap.id) : null;
@@ -97,6 +100,7 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/dashboard
       {today ? <TodayTasks today={today} /> : null}
       {suggestion ? <InterviewSuggestion itemId={suggestion.id} title={suggestion.libraryModule.title}
         creditLine={interviewCreditLine(balance, user.timezone)} canStart={balance.interviews.left > 0} suggested /> : null}
+      {feedback ? <RecentFeedback feedback={feedback} timeZone={user.timezone} /> : null}
       <Link href="/interviews" className="quiet-link self-start">Mock interviews</Link>
       <ProfileSummaryView user={user} goal={goal} roadmap={roadmap} credits={creditsSummary(balance, user.timezone)} />
     </div>
