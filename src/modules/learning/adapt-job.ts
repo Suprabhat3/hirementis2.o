@@ -11,6 +11,7 @@ import { DAILY_LIMITS } from "@/modules/credits/plans";
 
 import { ADAPT, DAY_MS } from "./config";
 import { lockActiveItem } from "./progress";
+import { missedQuestions } from "./quiz-feedback";
 import { TASK_XP } from "./tasks";
 
 function findFailedAttempt(db: Prisma.TransactionClient, attemptId: string, userId: string) {
@@ -58,12 +59,6 @@ async function remainingFollowUps(db: Prisma.TransactionClient, itemId: string, 
   if (row?.adapted) return 0;
   const existing = await db.task.count({ where: { roadmapItemId: itemId, required: false } });
   return Math.max(0, ADAPT.maxFollowUpsPerItem - existing);
-}
-
-function missedQuestions(feedback: Prisma.JsonValue) {
-  if (!feedback || typeof feedback !== "object" || !("questions" in feedback) || !Array.isArray(feedback.questions)) return [];
-  return feedback.questions.filter((question) =>
-    question && typeof question === "object" && "correct" in question && question.correct === false);
 }
 
 export const adaptTaskJob = inngest.createFunction(

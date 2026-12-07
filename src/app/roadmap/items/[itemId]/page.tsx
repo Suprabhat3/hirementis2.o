@@ -5,12 +5,17 @@ import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 
 import { ActionForm } from "@/components/learning/action-form";
+import { InterviewSuggestion } from "@/components/interview/interview-suggestion";
 import { ItemAnnouncer } from "@/components/learning/item-announcer";
 import { ItemHeader } from "@/components/learning/item-header";
 import { BackLink, LearningFallback, LearningShell } from "@/components/learning/learning-shell";
 import { TaskList } from "@/components/learning/task-list";
 import { AutoRefresh } from "@/components/roadmap/auto-refresh";
+import { getDatabase } from "@/lib/db";
+import { getInterviewProvider } from "@/lib/interview-provider";
 import { readSession } from "@/modules/auth/session";
+import { getCreditBalance } from "@/modules/credits/service";
+import { findInterviewTopic, interviewCreditLine } from "@/modules/interviews/queries";
 import { PREPARE_RETRY_MS } from "@/modules/learning/config";
 import { retryPrepare, skipItem, startItem } from "@/modules/learning/item-actions";
 import { loadItemView } from "@/modules/learning/queries";
@@ -41,6 +46,9 @@ async function ItemDetails({ params }: { params: Params }) {
   if (!item) notFound();
 
   const active = item.roadmapStatus === "ACTIVE";
+  const interviewTopic = item.status === "COMPLETED" && getInterviewProvider()
+    ? await findInterviewTopic(getDatabase(), session.user.id, item.id) : null;
+  const balance = interviewTopic ? await getCreditBalance(session.user.id) : null;
   const canSkip = item.optional && active && (item.status === "AVAILABLE" || item.status === "IN_PROGRESS");
   const announcementState = item.status === "COMPLETED" || item.status === "SKIPPED"
     ? item.status
@@ -54,6 +62,8 @@ async function ItemDetails({ params }: { params: Params }) {
         <p className="rounded-well bg-sunken px-4 py-3 text-ink-2">This roadmap is read-only.</p>
       ) : null}
       <ItemBody item={item} />
+      {interviewTopic && balance ? <InterviewSuggestion itemId={item.id} title={interviewTopic.libraryModule.title}
+        creditLine={interviewCreditLine(balance, session.user.timezone)} canStart={balance.interviews.left > 0} /> : null}
       {canSkip ? (
         <div className="border-t border-line pt-5">
           <ActionForm action={skipItem.bind(null, item.id)} label="Skip optional item" pendingLabel="Skipping…" />

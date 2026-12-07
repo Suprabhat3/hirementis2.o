@@ -49,11 +49,13 @@ export async function uploadPrivateFile({
   fileName,
   folder,
   userId,
+  useUniqueFileName = true,
 }: {
   bytes: Uint8Array;
   fileName: string;
   folder: StorageFolder;
   userId: string;
+  useUniqueFileName?: boolean;
 }) {
   const { client } = getStorage();
   const uploaded = await client.files.upload({
@@ -61,7 +63,7 @@ export async function uploadPrivateFile({
     fileName,
     folder: `/${folder}/${userId}`,
     isPrivateFile: true,
-    useUniqueFileName: true,
+    useUniqueFileName,
   });
   if (!uploaded.fileId || !uploaded.filePath) {
     throw new Error("ImageKit accepted the upload but returned no file id or path.");
@@ -73,6 +75,13 @@ export async function uploadPrivateFile({
 export function signedFileUrl(filePath: string, expiresInSeconds = 300) {
   const { client, urlEndpoint } = getStorage();
   return client.helper.buildSrc({ urlEndpoint, src: filePath, signed: true, expiresIn: expiresInSeconds });
+}
+
+export async function signedFileUrlById(fileId: string) {
+  const { client } = getStorage();
+  const file = await client.files.get(fileId);
+  if (!file.filePath) throw new Error("ImageKit returned no file path.");
+  return signedFileUrl(file.filePath);
 }
 
 /** Download a private file's bytes on the server (for example, to extract resume text). */

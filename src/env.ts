@@ -20,6 +20,12 @@ function readServerEnv() {
       GOOGLE_CLIENT_SECRET: z.string().min(1).optional(),
       // Optional: without it, AI features report "not available" (see src/lib/ai/client.ts).
       OPENAI_API_KEY: z.string().min(1).optional(),
+      VAPI_PRIVATE_KEY: z.string().min(1).optional(),
+      VAPI_ORG_ID: z.uuid().optional(),
+      VAPI_WEBHOOK_SECRET: z.string().min(1).optional(),
+      VAPI_CREDENTIAL_ID: z.uuid().optional(),
+      VAPI_SERVER_URL: z.url({ protocol: /^https$/ }).optional(),
+      VAPI_ASSISTANT_ENV: z.string().regex(/^[a-z0-9-]{1,18}$/).optional(),
       // Optional: without both, file uploads report "not available" (see src/lib/storage.ts).
       IMAGEKIT_PRIVATE_KEY: z.string().min(1).optional(),
       IMAGEKIT_URL_ENDPOINT: z.url({ protocol: /^https$/ }).optional(),

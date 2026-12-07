@@ -678,12 +678,22 @@ model InterviewSession {
   startedAt        DateTime?
   endedAt          DateTime?
   durationSec      Int?
+  durationMin      Int
+  focus            String?
+  callToken        String?             @unique
+  callTokenExpiresAt DateTime?
+  connectAttempts  Int                 @default(0)
+  questionIndex    Int                 @default(0)
+  endedReason      String?
+  connectedSec     Int?
+  failureReason    String?
   audioFileId      String? // provider recording copied to ImageKit
-  videoFileId      String? // candidate camera recording (ImageKit)
+  videoFileId      String? // unused: candidate camera is local-only
   costCents        Int?
   rawEndReport     Json?
   turns            InterviewTurn[]
   artifacts        InterviewArtifact[]
+  toolResults      InterviewToolResult[]
   report           FeedbackReport?
   createdAt        DateTime            @default(now())
   user             User                @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -696,6 +706,16 @@ model InterviewSession {
   @@index([goalId])
   @@index([jobDescriptionId])
   @@index([status, createdAt])
+  @@unique([userId], map: "InterviewSession_one_open_per_user", where: raw("status = ANY (ARRAY['PLANNING'::\"InterviewStatus\", 'READY'::\"InterviewStatus\", 'IN_PROGRESS'::\"InterviewStatus\"])"))
+}
+
+model InterviewToolResult {
+  sessionId  String
+  toolCallId String
+  result     Json
+  session    InterviewSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@id([sessionId, toolCallId])
 }
 
 model InterviewTurn {

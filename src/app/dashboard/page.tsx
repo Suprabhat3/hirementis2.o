@@ -1,15 +1,19 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
 import { AppHeader } from "@/components/app/app-header";
 import { StatsStrip } from "@/components/gamification/stats-strip";
+import { InterviewSuggestion } from "@/components/interview/interview-suggestion";
+import { getInterviewProvider } from "@/lib/interview-provider";
 import { readSession } from "@/modules/auth/session";
 import { creditsSummary } from "@/modules/credits/format";
 import { getCreditBalance } from "@/modules/credits/service";
 import { loadStats } from "@/modules/gamification/queries";
 import { loadActiveGoal } from "@/modules/goals/queries";
+import { interviewCreditLine, suggestedInterview } from "@/modules/interviews/queries";
 import { loadTodayView } from "@/modules/learning/queries";
 import { ONBOARDING_COMPLETE } from "@/modules/onboarding/steps";
 import { loadProfileSummary } from "@/modules/profile/queries";
@@ -23,7 +27,6 @@ export const metadata: Metadata = { title: "Dashboard" };
 /**
  * The dashboard (docs/PHASE_6_PLAN.md § 5.1): XP, level and streak, today's
  * tasks, the goal and its roadmap with credits, then what onboarding saved.
- * Suggested interviews and recent feedback join in Phases 7–8.
  * src/proxy.ts guards this route.
  */
 export default function DashboardPage({ searchParams }: PageProps<"/dashboard">) {
@@ -64,12 +67,13 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/dashboard
   }
 
   const userId = session.user.id;
-  const [user, goal, balance, roadmap, stats] = await Promise.all([
+  const [user, goal, balance, roadmap, stats, suggestion] = await Promise.all([
     loadProfileSummary(userId),
     loadActiveGoal(userId),
     getCreditBalance(userId),
     loadRoadmapSummary(userId),
     loadStats(userId),
+    getInterviewProvider() ? suggestedInterview(userId) : null,
   ]);
   const learning = roadmap?.status === "ACTIVE";
   const today = learning ? await loadTodayView(userId, roadmap.id) : null;
@@ -91,6 +95,9 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/dashboard
       </div>
       {learning || stats.totalXp ? <StatsStrip stats={stats} /> : null}
       {today ? <TodayTasks today={today} /> : null}
+      {suggestion ? <InterviewSuggestion itemId={suggestion.id} title={suggestion.libraryModule.title}
+        creditLine={interviewCreditLine(balance, user.timezone)} canStart={balance.interviews.left > 0} suggested /> : null}
+      <Link href="/interviews" className="quiet-link self-start">Mock interviews</Link>
       <ProfileSummaryView user={user} goal={goal} roadmap={roadmap} credits={creditsSummary(balance, user.timezone)} />
     </div>
   );

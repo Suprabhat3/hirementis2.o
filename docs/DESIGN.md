@@ -363,7 +363,11 @@ One component for modules, tasks and gates: `state: 'done' | 'current' | 'waitin
 
 ### Interview call
 - **Frame:** a dark clay panel (radius 36) holding the stage screen.
-- **People on screen:** the AI interviewer is a mint orb (a radial gradient `in oklab`, lit top-left), never a human face. The user's camera is a small tile labelled "You".
+- **People on screen:**
+  - The AI interviewer is an approachable female character with natural facial proportions and a matte Sage Clay finish ([asset brief](assets/interviewer.md)).
+  - A "listening" loop plays by default and crossfades (150 ms) to a "speaking" take while the interviewer talks. The loop uses generic mouth movement.
+  - Under reduced motion, it shows a still with a "Speaking" / "Listening" label.
+  - The user's camera is a small tile labelled "You".
 - **Live caption:** a paper strip at the bottom of the screen.
 - **Status chip:** a coral dot, then "Live · 12:48 · Round 2" with tabular numerals.
 - **Controls:** `role="toolbar"` with dark keys (Key Pine, 52×52, radius 18). Toggles use `aria-pressed` and turn mint when on. **End interview** is the coral key, with text.
@@ -472,7 +476,7 @@ Theme the parts the browser draws:
 The designs use labelled placeholders until these arrive. Deliver SVG for anything vector, and AVIF/WebP at 1× and 2× for raster.
 
 1. **Logo:** delivered (2026-12-03). The wordmark, an inverse version and the 40×40 nav icon are in `public/brand/`, and the favicon set is in `src/app/`.
-2. **The AI interviewer orb:** an animated version (idle, listening, speaking), as Lottie or a short WebM with alpha. It replaces the CSS gradient orb and keeps mint, lit top-left.
+2. **The AI interviewer:** clay-character video loops (listening and two speaking takes) with posters. See [assets/interviewer.md](assets/interviewer.md). The mint orb stays only in marketing art, such as the landing page's interview stage.
 3. **Clay stones and icons:** a set of about 12 object icons for path stones and module wells (resume, skill map, target, path, interview, report, database, API, system design, behavioural, streak, lock), drawn in the clay style and lit top-left. Hugeicons stays the fallback.
 4. **Badge coins:** earned and unearned faces for the first badge set (first module, 7-day streak, first interview, first report, level-ups).
 5. **The landing hero board:** an optional rendered clay board (groove plus stones) at 1440×820, with transparent areas where live stones and the stage sit on top. Without it, the coded SVG board is the design.

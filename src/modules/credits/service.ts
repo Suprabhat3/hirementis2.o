@@ -3,6 +3,7 @@ import "server-only";
 import type { Prisma } from "@/generated/prisma/client";
 import type { CreditKind, CreditStatus, Plan } from "@/generated/prisma/enums";
 import { getDatabase } from "@/lib/db";
+import { LOBBY_EXPIRED } from "@/modules/interviews/config";
 
 import { EARLY_END_REFUNDS_PER_WINDOW, PLAN_LIMITS, STALE_RESERVATION_MINUTES, limitFor } from "./plans";
 import { creditWindow, type CreditWindow } from "./window";
@@ -124,8 +125,8 @@ export async function refundFailedCredit(creditUseId: string, db: Tx = getDataba
  * The user ended an interview before it was charged. The first time in a
  * window, the credit comes back; after that, the call counts.
  */
-export async function settleEndedEarly(creditUseId: string): Promise<CreditStatus | null> {
-  return getDatabase().$transaction(async (tx) => {
+export async function settleEndedEarly(creditUseId: string, db?: Tx): Promise<CreditStatus | null> {
+  async function settle(tx: Tx): Promise<CreditStatus | null> {
     const use = await tx.creditUse.findUnique({
       where: { id: creditUseId },
       select: { userId: true, kind: true, status: true, periodStart: true },
@@ -144,7 +145,8 @@ export async function settleEndedEarly(creditUseId: string): Promise<CreditStatu
       data: { status, refundReason: status === "REFUNDED" ? "ENDED_EARLY" : null, settledAt: new Date() },
     });
     return status;
-  });
+  }
+  return db ? settle(db) : getDatabase().$transaction(settle);
 }
 
 /** Shown on a roadmap whose planning never finished; the page adds that the credit came back. */
@@ -169,8 +171,15 @@ export async function releaseStaleReservations(now = new Date()) {
     });
     if (stale.length === 0) return 0;
 
+    const abandoned = await tx.interviewSession.updateManyAndReturn({
+      where: { id: { in: stale.filter((use) => use.kind === "INTERVIEW").map((use) => use.refId) }, status: { in: ["PLANNING", "READY"] } },
+      data: { status: "ABANDONED", failureReason: LOBBY_EXPIRED, callToken: null, callTokenExpiresAt: null },
+      select: { id: true },
+    });
+    const abandonedIds = new Set(abandoned.map(({ id }) => id));
+    const releasable = stale.filter((use) => use.kind !== "INTERVIEW" || abandonedIds.has(use.refId));
     const { count } = await tx.creditUse.updateMany({
-      where: { id: { in: stale.map((use) => use.id) }, status: "RESERVED" },
+      where: { id: { in: releasable.map((use) => use.id) }, status: "RESERVED" },
       data: { status: "REFUNDED", refundReason: "STALE", settledAt: now },
     });
     const roadmapIds = stale.filter((use) => use.kind === "ROADMAP").map((use) => use.refId);

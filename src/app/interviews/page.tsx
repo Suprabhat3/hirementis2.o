@@ -1,0 +1,61 @@
+import Link from "next/link";
+import { Suspense } from "react";
+
+import { BackLink, LearningFallback } from "@/components/learning/learning-shell";
+import { getInterviewProvider } from "@/lib/interview-provider";
+import { getCreditBalance } from "@/modules/credits/service";
+import { interviewTypeLabel, VAPI_UNAVAILABLE } from "@/modules/interviews/config";
+import { interviewCreditLine, listInterviews, openInterview, requireInterviewUser } from "@/modules/interviews/queries";
+
+export default function InterviewsPage() {
+  return <Suspense fallback={<LearningFallback />}><InterviewHistory /></Suspense>;
+}
+
+async function InterviewHistory() {
+  const user = await requireInterviewUser();
+  const [history, balance, open] = await Promise.all([
+    listInterviews(user.id), getCreditBalance(user.id), openInterview(user.id),
+  ]);
+  const available = Boolean(getInterviewProvider());
+  const dateFormat = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: user.timezone });
+  return (
+    <>
+      <BackLink href="/dashboard">Back to dashboard</BackLink>
+      <div className="mt-6 flex max-w-[880px] flex-col gap-9">
+        <header className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h1 className="text-4xl font-bold tracking-tight text-ink sm:text-5xl">Mock interviews</h1>
+            <p className="mt-3 text-ink-2">{available ? interviewCreditLine(balance, user.timezone) : VAPI_UNAVAILABLE}</p>
+          </div>
+          {open ? <Link className="btn btn-pine" href={`/interviews/${open.id}`}>Open current interview</Link>
+            : available && balance.interviews.left > 0 ? <Link className="btn btn-pine" href="/interviews/new">New interview</Link>
+              : null}
+        </header>
+        <section aria-labelledby="interview-history">
+          <h2 id="interview-history" className="mb-3 text-xl font-bold text-ink">Interview history</h2>
+          {history.length ? (
+            <ul className="divide-y divide-line overflow-hidden rounded-paper bg-paper">
+              {history.map((interview) => (
+                <li key={interview.id}>
+                  <Link href={`/interviews/${interview.id}`}
+                    className="flex min-h-16 flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-4 hover:bg-paper-tint">
+                    <div className="min-w-0">
+                      <p className="wrap-anywhere font-bold text-ink">{interview.focus ?? `${interviewTypeLabel(interview.type)} interview`}</p>
+                      <p className="mt-0.5 text-sm text-ink-2">
+                        {interviewTypeLabel(interview.type)} · {interview.durationMin} min ·{ " " }
+                        <time dateTime={interview.createdAt.toISOString()}>{dateFormat.format(interview.createdAt)}</time>
+                      </p>
+                    </div>
+                    <span className="rounded-full bg-sunken px-3 py-1 text-sm font-semibold text-ink-2">
+                      {interviewTypeLabel(interview.status)}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : <p className="rounded-paper bg-paper p-6 text-ink-2">Your interviews will appear here after you create one.</p>}
+        </section>
+      </div>
+    </>
+  );
+}

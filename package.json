@@ -14,6 +14,7 @@
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "db:studio": "prisma studio",
+    "vapi:sync": "node --experimental-strip-types scripts/vapi-sync.ts",
     "dev:inngest": "pnpm dlx inngest-cli@latest dev --no-discovery -u http://localhost:3000/api/inngest"
   },
   "dependencies": {
@@ -23,8 +24,11 @@
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
     "@t3-oss/env-nextjs": "^0.13.11",
+    "@vapi-ai/server-sdk": "^3.0.0",
+    "@vapi-ai/web": "^3.1.1",
     "better-auth": "^1.7.29",
     "inngest": "^4.27.0",
+    "jose": "^6.3.0",
     "mammoth": "^1.13.0",
     "next": "16.4.6",
     "openai": "^7.69.0",

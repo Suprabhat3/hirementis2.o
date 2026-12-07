@@ -640,6 +640,8 @@ Build plan and decisions: [PHASE_6_PLAN.md](PHASE_6_PLAN.md).
 **Done when:** completing tasks visibly moves XP, level and streak, and the dashboard shows today's tasks and credits.
 
 ### Phase 7 — AI Mock Interviews (Vapi)
+Build plan and decisions: [PHASE_7_PLAN.md](PHASE_7_PLAN.md). Changes from below: technical and behavioral first, 10 or 20 minutes, Vapi audio only (the camera isn't recorded), and a clay-character interviewer in video loops.
+
 - Personal interview plans.
 - Provider abstraction and the Vapi adapter, plus the assistant sync script.
 - Lobby (showing credits) and the room UI.

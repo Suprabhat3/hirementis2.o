@@ -49,6 +49,18 @@ export const taskGraded = eventType("task/graded", {
   schema: z.object({ attemptId: z.string(), userId: z.string() }),
 });
 
+export const interviewPlanRequested = eventType("interview/plan.requested", {
+  schema: z.object({ sessionId: z.string(), userId: z.string() }),
+});
+
+export const interviewStarted = eventType("interview/started", {
+  schema: z.object({ sessionId: z.string(), callId: z.string(), durationMin: z.number().int().positive() }),
+});
+
+export const interviewCallEnded = eventType("interview/call.ended", {
+  schema: z.object({ sessionId: z.string() }),
+});
+
 /** A user's streak ends tonight unless they finish a task: send the reminder (docs/PHASE_6_PLAN.md § 4.3). */
 export const streakAtRisk = eventType("streak/at-risk", {
   schema: z.object({

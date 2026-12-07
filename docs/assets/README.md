@@ -6,6 +6,7 @@ Instructions for the agent or designer who makes HireMentis images and animation
 |---|---|
 | [onboarding.md](onboarding.md) | Delivered 2026-12-03 · [Generation prompts](onboarding-prompts.md) |
 | [entry.md](entry.md) | Delivered 2026-12-03 |
+| [interviewer.md](interviewer.md) | Requested 2026-12-05 (Phase 7 interview room) |
 
 ## The look: Sage Clay
 
