@@ -116,7 +116,7 @@ function AimingFor({ user, role, goal }: { user: ProfileSummary; role: string | 
   return (
     <section aria-labelledby="aiming-title" className="rounded-card bg-raised p-6 shadow-clay-2 sm:p-7 forced-colors:border forced-colors:border-[CanvasText]">
       <h2 id="aiming-title" className="field-label">
-        Aiming for
+        {goal?.type === "JOB_DESCRIPTION" ? "Aiming for, from a job description" : "Aiming for"}
       </h2>
       {role ? (
         <p className="mt-1.5 text-[clamp(1.5rem,2.4vw,1.875rem)] leading-[1.1] font-bold tracking-[-0.02em] break-words text-ink">{role}</p>

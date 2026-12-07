@@ -12,7 +12,7 @@ import { formatResetDate } from "@/modules/credits/format";
 import { PLAN_LIMITS } from "@/modules/credits/plans";
 import { OutOfCreditsError, refundFailedCredit, reserveCredit } from "@/modules/credits/service";
 
-import { INTERVIEW_TYPES, MAX_CONNECT_ATTEMPTS, OPEN_INTERVIEW_STATUSES, START_TOKEN_MINUTES, VAPI_UNAVAILABLE } from "./config";
+import { INTERVIEW_TYPES, MAX_CONNECT_ATTEMPTS, NO_JOB, OPEN_INTERVIEW_STATUSES, START_TOKEN_MINUTES, VAPI_UNAVAILABLE } from "./config";
 import { findInterviewTopic, interviewCredit, requireInterviewUser } from "./queries";
 
 const createInput = z.object({
@@ -20,7 +20,7 @@ const createInput = z.object({
   duration: z.enum(["10", "20"]).transform((value) => value === "10" ? 10 as const : 20 as const),
   itemId: z.string().max(100),
   topic: z.string().trim().max(80),
-}).refine(({ type, itemId, topic }) => type === "BEHAVIORAL" || Boolean(itemId || topic));
+}).refine(({ type, itemId, topic }) => type !== "TECHNICAL" || Boolean(itemId || topic));
 
 class InterviewInputError extends Error {}
 
@@ -49,13 +49,19 @@ export async function createInterview(_previous: { error: string } | null, form:
       if (existing) throw new InterviewInputError("Finish or cancel your open interview first.");
       const item = type === "TECHNICAL" && itemId ? await findInterviewTopic(tx, user.id, itemId) : null;
       if (type === "TECHNICAL" && itemId && !item) throw new InterviewInputError("Choose an eligible item from your current roadmap.");
-      const goal = item ? null : await tx.goal.findFirst({ where: { userId: user.id, isActive: true }, select: { id: true } });
+      const goal = item ? null : await tx.goal.findFirst({
+        where: { userId: user.id, isActive: true },
+        select: { id: true, targetRole: true, jobDescription: { select: { id: true, status: true } } },
+      });
+      // Job-specific practice is for the active goal's job description, once it has been read.
+      const job = type === "COMPANY" && goal?.jobDescription?.status === "DONE" ? goal.jobDescription : null;
+      if (type === "COMPANY" && !job) throw new InterviewInputError(NO_JOB);
       await reserveCredit(tx, { userId: user.id, kind: "INTERVIEW", refId: id });
       await tx.interviewSession.create({
         data: {
           id, userId: user.id, type, durationMin: duration, difficulty: 2,
-          focus: type === "TECHNICAL" ? item?.libraryModule.title ?? topic : null,
-          roadmapItemId: item?.id, goalId: item?.roadmap.goalId ?? goal?.id,
+          focus: type === "TECHNICAL" ? item?.libraryModule.title ?? topic : type === "COMPANY" ? goal?.targetRole : null,
+          roadmapItemId: item?.id, goalId: item?.roadmap.goalId ?? goal?.id, jobDescriptionId: job?.id,
         },
       });
     });
@@ -90,8 +96,10 @@ export async function startInterview(sessionId: string, consent: boolean) {
     where: { id: sessionId, userId: user.id, status: "READY" },
     select: { type: true, durationMin: true, focus: true, connectAttempts: true, goal: { select: { targetRole: true } } },
   });
-  if (!session || (session.type !== "TECHNICAL" && session.type !== "BEHAVIORAL") ||
-      (session.durationMin !== 10 && session.durationMin !== 20)) return { error: "This interview is no longer ready to start." };
+  const type = INTERVIEW_TYPES.find((option) => option === session?.type);
+  if (!session || !type || (session.durationMin !== 10 && session.durationMin !== 20)) {
+    return { error: "This interview is no longer ready to start." };
+  }
   const credit = await interviewCredit(db, sessionId);
   if (credit?.status !== "RESERVED") return { error: "This interview’s credit is no longer reserved." };
   if (session.connectAttempts >= MAX_CONNECT_ATTEMPTS) return { error: TOO_MANY_ATTEMPTS };
@@ -99,7 +107,7 @@ export async function startInterview(sessionId: string, consent: boolean) {
   const callToken = randomBytes(32).toString("base64url");
   try {
     const config = await provider.startConfig({
-      type: session.type, durationMin: session.durationMin, focus: session.focus, callToken,
+      type, durationMin: session.durationMin, focus: session.focus, callToken,
       candidateName: user.name.trim().split(/\s+/)[0] || "there", targetRole: session.goal?.targetRole ?? "your next role",
     });
     const updated = await db.interviewSession.updateMany({

@@ -6,6 +6,7 @@ import { Suspense } from "react";
 import { Alert02Icon, ArrowLeft02Icon, ArrowRight02Icon, Loading03Icon, PencilEdit02Icon } from "@hugeicons/core-free-icons";
 
 import { AppHeader } from "@/components/app/app-header";
+import { JobFit } from "@/components/jobs/job-fit";
 import { AutoRefresh } from "@/components/roadmap/auto-refresh";
 import { hoursText, targetDateText, weeklyHoursText } from "@/components/roadmap/labels";
 import { RebuildRoadmap } from "@/components/roadmap/rebuild-roadmap";
@@ -13,9 +14,11 @@ import { RoadmapPhases } from "@/components/roadmap/roadmap-phases";
 import { RoadmapStatusAnnouncer, type RoadmapPhase } from "@/components/roadmap/status-announcer";
 import { Icon } from "@/components/ui/icon";
 import { getDatabase } from "@/lib/db";
+import { getInterviewProvider } from "@/lib/interview-provider";
 import { readSession } from "@/modules/auth/session";
 import { formatResetDate } from "@/modules/credits/format";
 import { getCreditBalance } from "@/modules/credits/service";
+import { loadActiveJob, type ActiveJob } from "@/modules/jobs/queries";
 import { ONBOARDING_COMPLETE } from "@/modules/onboarding/steps";
 import { loadRoadmapView } from "@/modules/roadmap/queries";
 import type { RoadmapView } from "@/modules/roadmap/types";
@@ -83,16 +86,20 @@ async function Roadmap() {
     );
   }
 
-  const [balance, user] = await Promise.all([
+  const [balance, user, activeJob] = await Promise.all([
     getCreditBalance(userId),
     getDatabase().user.findUniqueOrThrow({ where: { id: userId }, select: { timezone: true } }),
+    loadActiveJob(userId),
   ]);
   const nextCreditOn = balance.roadmaps.left === 0 ? formatResetDate(balance.window.end, user.timezone) : null;
+  // Only the job this roadmap was planned for.
+  const job = activeJob?.goalId === view.goal.id ? activeJob : null;
+  const interviewHref = getInterviewProvider() && balance.interviews.left > 0 ? "/interviews/new?type=COMPANY" : null;
 
   return (
     <>
       <RoadmapStatusAnnouncer phase={phase} />
-      <ActiveRoadmap view={view} nextCreditOn={nextCreditOn} />
+      <ActiveRoadmap view={view} nextCreditOn={nextCreditOn} job={job} interviewHref={interviewHref} />
     </>
   );
 }
@@ -170,7 +177,9 @@ function Failed({ reason }: { reason: string | null }) {
   );
 }
 
-function ActiveRoadmap({ view, nextCreditOn }: { view: RoadmapView; nextCreditOn: string | null }) {
+function ActiveRoadmap({ view, nextCreditOn, job, interviewHref }: {
+  view: RoadmapView; nextCreditOn: string | null; job: ActiveJob | null; interviewHref: string | null;
+}) {
   return (
     <div className="mt-6 flex flex-col gap-10">
       <div className="flex flex-col gap-5">
@@ -210,15 +219,16 @@ function ActiveRoadmap({ view, nextCreditOn }: { view: RoadmapView; nextCreditOn
           <LeftOut skipped={view.plan?.skipped ?? []} />
           <Rebuild view={view} nextCreditOn={nextCreditOn} />
         </div>
-        <aside className="lg:sticky lg:top-8" aria-label="Your goal and time">
-          <GoalCard view={view} />
+        <aside className="flex flex-col gap-6 lg:sticky lg:top-8" aria-label={job ? "Your goal, time and job match" : "Your goal and time"}>
+          <GoalCard view={view} fromJob={Boolean(job)} />
+          {job ? <JobFit job={job} interviewHref={interviewHref} /> : null}
         </aside>
       </div>
     </div>
   );
 }
 
-function GoalCard({ view }: { view: RoadmapView }) {
+function GoalCard({ view, fromJob }: { view: RoadmapView; fromJob: boolean }) {
   const { goal } = view;
   const fit = view.plan?.fit;
   const date = targetDateText(goal.targetDate);
@@ -239,7 +249,7 @@ function GoalCard({ view }: { view: RoadmapView }) {
       className="rounded-card bg-raised p-6 shadow-clay-2 sm:p-7 forced-colors:border forced-colors:border-[CanvasText]"
     >
       <h2 id="goal-title" className="field-label">
-        Your goal
+        {fromJob ? "Your goal, from a job description" : "Your goal"}
       </h2>
       <p className="mt-1.5 text-[clamp(1.375rem,2.2vw,1.625rem)] leading-[1.15] font-bold tracking-[-0.02em] break-words text-ink">
         {goal.targetRole}
@@ -274,7 +284,7 @@ function LeftOut({ skipped }: { skipped: { topic: string; reason: string }[] }) 
         What we left out
       </h2>
       <p className="mt-2 max-w-[64ch] text-[16px] text-ink-2">
-        A general roadmap for this role would include these. Your profile and answers show you don’t need them.
+        A general roadmap for this role would include these. Your profile, your answers and the modules you’ve already finished show you don’t need them.
       </p>
       <ul className="mt-4 flex flex-col">
         {skipped.map((entry) => (

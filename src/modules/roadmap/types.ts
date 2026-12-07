@@ -1,4 +1,5 @@
 import type { ItemStatus, ModuleLevel, RoadmapStatus } from "@/generated/prisma/enums";
+import type { ParsedJob } from "@/lib/ai/schemas/job";
 import type { QuickCheckQuestion, RoadmapPlanRecord } from "@/lib/ai/schemas/roadmap";
 
 /*
@@ -6,10 +7,12 @@ import type { QuickCheckQuestion, RoadmapPlanRecord } from "@/lib/ai/schemas/roa
  * so pages never read JSON columns directly.
  */
 
+type CheckGoal = { id: string; targetRole: string; job: ParsedJob | null };
+
 export type QuickCheckView =
   | {
       kind: "ready";
-      goal: { id: string; targetRole: string; hoursPerWeek: number | null; targetDate: Date | null };
+      goal: CheckGoal & { hoursPerWeek: number | null; targetDate: Date | null };
       questions: QuickCheckQuestion[];
       /** questionId → choiceId, from an earlier visit. */
       answers: Record<string, string>;
@@ -19,9 +22,13 @@ export type QuickCheckView =
   /** A roadmap is already being planned or is active for this goal: go to /roadmap. */
   | { kind: "has-roadmap" }
   /** AI is off (no key) or failed. The user can still create the roadmap without the quick check. */
-  | { kind: "unavailable"; goal: { id: string; targetRole: string } }
+  | { kind: "unavailable"; goal: CheckGoal }
   /** Too many new question sets today. Same escape hatch as "unavailable". */
-  | { kind: "rate-limited"; goal: { id: string; targetRole: string } };
+  | { kind: "rate-limited"; goal: CheckGoal }
+  /** A JD goal whose post is still being read: the page refreshes until it's done. */
+  | { kind: "reading-job" }
+  /** A JD goal whose post couldn't be read: say why and send them back to save it again. */
+  | { kind: "job-failed"; error: string };
 
 export type RoadmapItemView = {
   id: string;

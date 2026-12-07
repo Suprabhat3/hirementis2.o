@@ -372,9 +372,11 @@ model JobDescription {
   company    String?
   title      String?
   rawText    String
-  parsed     Json? // includes the skills the JD asks for
+  parsed     Json? // ParsedJob (src/lib/ai/schemas/job.ts), including the skills the JD asks for
   status     JobStatus          @default(PENDING)
+  error      String? // why parsing failed, shown on the quick check page
   createdAt  DateTime           @default(now())
+  updatedAt  DateTime           @default(now()) @updatedAt
   user       User               @relation(fields: [userId], references: [id], onDelete: Cascade)
   goals      Goal[]
   interviews InterviewSession[]

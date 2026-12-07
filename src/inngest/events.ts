@@ -66,6 +66,11 @@ export const interviewReportRequested = eventType("interview/report.requested", 
   schema: z.object({ sessionId: z.string() }),
 });
 
+/** A pasted job description is saved (status PENDING): read it into JobDescription.parsed (IMPLEMENTATION_PLAN.md § 5.11). */
+export const jdSubmitted = eventType("jd/submitted", {
+  schema: z.object({ jobDescriptionId: z.string(), userId: z.string() }),
+});
+
 /** A user's streak ends tonight unless they finish a task: send the reminder (docs/PHASE_6_PLAN.md § 4.3). */
 export const streakAtRisk = eventType("streak/at-risk", {
   schema: z.object({

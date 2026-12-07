@@ -55,7 +55,8 @@ export async function saveGoal(_previous: GoalActionResult, formData: FormData):
     });
     if (active?.roadmaps.some((roadmap) => roadmap.status === "PLANNING")) return false;
     if (active && active.roadmaps.length === 0) {
-      await tx.goal.update({ where: { id: active.id }, data: fields });
+      // A JD goal being edited into a role goal drops its job description (it stays in their history).
+      await tx.goal.update({ where: { id: active.id }, data: { ...fields, type: "ROLE", jobDescriptionId: null } });
     } else {
       // Only one active goal per user (partial unique index), so retire the old one first.
       if (active) await tx.goal.update({ where: { id: active.id }, data: { isActive: false } });

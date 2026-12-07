@@ -52,4 +52,6 @@ export const DAILY_LIMITS = {
   reports: 20,
   /** "Try again" on an interview feedback report that failed (docs/PHASE_8_PLAN.md § 4.3). */
   reportRetries: 3,
+  /** Reading a pasted job description. */
+  jobParses: 6,
 } as const;

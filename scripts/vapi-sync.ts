@@ -1,4 +1,5 @@
-import { loadEnvConfig } from "@next/env";
+// @next/env is CommonJS, so Node's ESM loader only offers its default export.
+import nextEnv from "@next/env";
 import { VapiClient } from "@vapi-ai/server-sdk";
 import { z } from "zod";
 
@@ -6,6 +7,8 @@ import { assistantEnvironment } from "../src/lib/interview-provider/vapi/assista
 import { listSavedAssistants } from "../src/lib/interview-provider/vapi/assistants/list.ts";
 import { assistantDefinition } from "../src/lib/interview-provider/vapi/assistants/shared.ts";
 import { INTERVIEW_LENGTHS, INTERVIEW_TYPES } from "../src/modules/interviews/config.ts";
+
+const { loadEnvConfig } = nextEnv;
 
 async function sync() {
   loadEnvConfig(process.cwd(), process.env.NODE_ENV !== "production");

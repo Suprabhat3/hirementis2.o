@@ -242,7 +242,7 @@ async function planWithChecks({
     db.roadmap.findUniqueOrThrow({ where: { id: roadmapId }, select: { assessment: true } }),
     db.goal.findFirstOrThrow({
       where: { id: goalId, userId },
-      select: { targetRole: true, hoursPerWeek: true, targetDate: true, notes: true },
+      select: { targetRole: true, hoursPerWeek: true, targetDate: true, notes: true, jobDescription: { select: { parsed: true } } },
     }),
     // Finished in earlier roadmaps (a rebuild's old one included): don't plan them again.
     db.roadmapItem.findMany({

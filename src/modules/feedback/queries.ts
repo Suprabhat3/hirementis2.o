@@ -15,15 +15,19 @@ const stringsSchema = z.array(z.string());
 export type SkillScore = z.infer<typeof skillScoresSchema>[number];
 
 /**
- * Attempts at "the same interview": same type, and for technical ones the same
- * topic. Item interviews store the module title as their focus, so matching on
- * focus also joins attempts across rebuilt roadmaps.
+ * Attempts at "the same interview": same type, for technical ones the same
+ * topic, and for job-specific ones the same job description. Item interviews
+ * store the module title as their focus, so matching on focus also joins
+ * attempts across rebuilt roadmaps.
  */
-function sameInterview(session: { userId: string; type: Prisma.InterviewSessionWhereInput["type"]; focus: string | null }) {
+function sameInterview(session: {
+  userId: string; type: Prisma.InterviewSessionWhereInput["type"]; focus: string | null; jobDescriptionId: string | null;
+}) {
   return {
     userId: session.userId,
     type: session.type,
     ...(session.type === "TECHNICAL" && session.focus ? { focus: { equals: session.focus, mode: "insensitive" as const } } : {}),
+    ...(session.type === "COMPANY" ? { jobDescriptionId: session.jobDescriptionId } : {}),
     status: "COMPLETED",
     report: { status: "DONE" },
   } satisfies Prisma.InterviewSessionWhereInput;
@@ -35,6 +39,7 @@ export async function loadReport(userId: string, sessionId: string) {
     where: { id: sessionId, userId },
     select: {
       id: true, userId: true, type: true, focus: true, createdAt: true, roadmapItemId: true, plan: true, questionIndex: true,
+      jobDescriptionId: true,
       report: {
         select: {
           status: true, error: true, overallScore: true, verdict: true, summary: true, strengths: true, improvements: true,

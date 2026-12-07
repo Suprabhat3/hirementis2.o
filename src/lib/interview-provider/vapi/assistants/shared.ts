@@ -2,6 +2,7 @@ import type { Vapi } from "@vapi-ai/server-sdk";
 import type { InterviewLength, PracticeType } from "@/modules/interviews/config";
 
 import { behavioral } from "./behavioral.ts";
+import { company } from "./company.ts";
 import { assistantName } from "./names.ts";
 import { technical } from "./technical.ts";
 
@@ -42,14 +43,14 @@ export function assistantDefinition(
   environment: string, type: PracticeType, length: InterviewLength,
   serverUrl: string, credentialId: string,
 ): Vapi.CreateAssistantDto {
-  const definition = type === "TECHNICAL" ? technical : behavioral;
+  const definition = type === "TECHNICAL" ? technical : type === "COMPANY" ? company : behavioral;
   // The SDK models the backoff discriminator as an object, while the REST schema uses a string enum.
   const backoffType = "exponential" as unknown as Vapi.BackoffPlan["type"];
   return {
     name: assistantName(environment, type, length),
     firstMessage: definition.firstMessage,
     model: {
-      provider: "openai", model: "gpt-4.1-mini", temperature: 0.3, maxTokens: 300,
+      provider: "openai", model: "gpt-6-luna", temperature: 0.3, maxTokens: 300,
       messages: [{ role: "system", content: `${definition.instructions}\n${prompt}` }], tools,
     },
     transcriber: { provider: "deepgram", model: "nova-3", language: "en-IN" },

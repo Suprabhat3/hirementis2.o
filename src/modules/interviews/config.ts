@@ -1,4 +1,5 @@
-export const INTERVIEW_TYPES = ["TECHNICAL", "BEHAVIORAL"] as const;
+/** COMPANY is practice for the active goal's job description (IMPLEMENTATION_PLAN.md § 5.11). */
+export const INTERVIEW_TYPES = ["TECHNICAL", "BEHAVIORAL", "COMPANY"] as const;
 export const INTERVIEW_LENGTHS = [10, 20] as const;
 export type PracticeType = (typeof INTERVIEW_TYPES)[number];
 export type InterviewLength = (typeof INTERVIEW_LENGTHS)[number];
@@ -21,9 +22,11 @@ export const VAPI_UNAVAILABLE = "Interviews aren’t available right now.";
 export const LOBBY_EXPIRED = "This interview expired before it started.";
 export const CALL_FAILED = "The call dropped on our side.";
 export const CALL_LOST = "We lost track of this call, so it wasn’t counted.";
+export const NO_JOB = "Add a job description to your goal first, then practise for that job.";
 export const NO_ANSWER = "The call ended before you spoke, so it wasn’t counted.";
 
 export function interviewTypeLabel(type: string) {
+  if (type === "COMPANY") return "Job-specific";
   return type === "HR" ? type : type.toLowerCase().replaceAll("_", " ").replace(/^./, (letter) => letter.toUpperCase());
 }
 

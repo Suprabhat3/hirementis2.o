@@ -9,17 +9,22 @@ import {
 } from "@/lib/ai/schemas/roadmap";
 import { getDatabase } from "@/lib/db";
 import { DAILY_LIMITS } from "@/modules/credits/plans";
+import { JOB_FAILED } from "@/modules/jobs/config";
+import { readParsedJob } from "@/modules/jobs/read";
 
 import { buildProfileDocument, goalKey, readFocus, readPlan, readQuickCheck } from "./context";
 import type { QuickCheckView, RoadmapItemView, RoadmapView } from "./types";
 
 const DAY_MS = 86_400_000;
+/** A post still unread after this long was lost (the job never ran): it's failed so the user can save it again. */
+const JOB_STALE_MS = 10 * 60_000;
 
 /**
  * The quick check for the user's active goal. Returns stored questions when
  * they were written for the current goal text; otherwise writes new ones with
  * roadmap.questions (subject to DAILY_LIMITS.quickChecks) and stores them on
  * Goal.quickCheck. Never throws for AI problems: returns "unavailable".
+ * A JD goal waits for its post to be read first ("reading-job" / "job-failed").
  */
 export async function loadQuickCheck(userId: string): Promise<QuickCheckView> {
   const db = getDatabase();
@@ -32,6 +37,8 @@ export async function loadQuickCheck(userId: string): Promise<QuickCheckView> {
       targetDate: true,
       notes: true,
       quickCheck: true,
+      jobDescriptionId: true,
+      jobDescription: { select: { status: true, parsed: true, error: true, updatedAt: true } },
       roadmaps: { where: { status: { in: ["PLANNING", "ACTIVE"] } }, select: { id: true }, take: 1 },
     },
   });
@@ -39,9 +46,21 @@ export async function loadQuickCheck(userId: string): Promise<QuickCheckView> {
   // A FAILED (refunded) roadmap doesn't count: the user can try again.
   if (goal.roadmaps.length) return { kind: "has-roadmap" };
 
-  const view = { id: goal.id, targetRole: goal.targetRole, hoursPerWeek: goal.hoursPerWeek, targetDate: goal.targetDate };
-  const short = { id: goal.id, targetRole: goal.targetRole };
-  const key = goalKey(goal.targetRole, goal.notes);
+  const posted = goal.jobDescription;
+  if (posted && (posted.status === "PENDING" || posted.status === "PROCESSING")) {
+    if (Date.now() - posted.updatedAt.getTime() < JOB_STALE_MS) return { kind: "reading-job" };
+    await db.jobDescription.updateMany({
+      where: { id: goal.jobDescriptionId!, status: { in: ["PENDING", "PROCESSING"] } },
+      data: { status: "FAILED", error: JOB_FAILED },
+    });
+    return { kind: "job-failed", error: JOB_FAILED };
+  }
+  const job = posted ? readParsedJob(posted.parsed) : null;
+  if (posted && !job) return { kind: "job-failed", error: posted.error ?? JOB_FAILED };
+
+  const view = { id: goal.id, targetRole: goal.targetRole, hoursPerWeek: goal.hoursPerWeek, targetDate: goal.targetDate, job };
+  const short = { id: goal.id, targetRole: goal.targetRole, job };
+  const key = goalKey(goal.targetRole, goal.notes, goal.jobDescriptionId);
 
   const stored = readQuickCheck(goal.quickCheck);
   if (stored && stored.goalKey === key) {

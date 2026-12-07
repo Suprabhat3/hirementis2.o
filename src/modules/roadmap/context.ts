@@ -3,6 +3,7 @@ import "server-only";
 import { z } from "zod";
 
 import { getDatabase } from "@/lib/db";
+import { jobSection, readParsedJob } from "@/modules/jobs/read";
 import { quickCheckSchema, type ItemFocus, type QuickCheckRecord, type RoadmapPlanRecord } from "@/lib/ai/schemas/roadmap";
 
 /*
@@ -15,10 +16,12 @@ const DAY_MS = 86_400_000;
 
 /**
  * Ties stored quick-check questions to the goal text they were written for.
- * Editing the role or notes writes new questions; editing hours or date doesn't.
+ * Editing the role, the notes or the job description writes new questions;
+ * editing hours or date doesn't.
  */
-export function goalKey(targetRole: string, notes: string | null) {
-  return `${targetRole.trim().toLowerCase()}|${notes?.trim() ?? ""}`;
+export function goalKey(targetRole: string, notes: string | null, jobDescriptionId: string | null = null) {
+  const key = `${targetRole.trim().toLowerCase()}|${notes?.trim() ?? ""}`;
+  return jobDescriptionId ? `${key}|jd:${jobDescriptionId}` : key;
 }
 
 const quickCheckRecordSchema = z.object({
@@ -57,10 +60,21 @@ type GoalFields = {
   hoursPerWeek: number | null;
   targetDate: Date | null;
   notes: string | null;
+  /** A JD goal's post, read by jd.parse (JobDescription.parsed). */
+  jobDescription?: { parsed: unknown } | null;
 };
 
-/** The goal as prompt text. Shared by the profile document and the plan input. */
+/**
+ * The goal as prompt text. Shared by the profile document and the plan input.
+ * A JD goal adds the parsed job description, which then is the goal (§ 5.11).
+ */
 export function goalSection(goal: GoalFields, now = new Date()) {
+  const job = readParsedJob(goal.jobDescription?.parsed);
+  const goalText = goalFields(goal, now);
+  return job ? [goalText, jobSection(job)].join("\n\n") : goalText;
+}
+
+function goalFields(goal: GoalFields, now: Date) {
   const weeks = weeksUntil(goal.targetDate, now);
   return section("Goal", [
     `Target role: ${goal.targetRole}`,
@@ -96,7 +110,10 @@ export async function buildProfileDocument(userId: string, goalId: string) {
     }),
     db.goal.findFirstOrThrow({
       where: { id: goalId, userId },
-      select: { targetRole: true, hoursPerWeek: true, targetDate: true, notes: true, quickCheck: true },
+      select: {
+        targetRole: true, hoursPerWeek: true, targetDate: true, notes: true, quickCheck: true,
+        jobDescriptionId: true, jobDescription: { select: { parsed: true } },
+      },
     }),
   ]);
 
@@ -148,7 +165,7 @@ export async function buildProfileDocument(userId: string, goalId: string) {
   ];
 
   const quickCheck = readQuickCheck(goal.quickCheck);
-  if (quickCheck && quickCheck.goalKey === goalKey(goal.targetRole, goal.notes)) {
+  if (quickCheck && quickCheck.goalKey === goalKey(goal.targetRole, goal.notes, goal.jobDescriptionId)) {
     const answered = quickCheck.questions.flatMap((question) => {
       const choice = question.choices.find((c) => c.id === quickCheck.answers[question.id]);
       return choice ? [`- ${question.prompt}\n  Answer: ${choice.label}`] : [];

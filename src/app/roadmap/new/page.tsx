@@ -20,13 +20,16 @@ import { GoalForm } from "./goal-form";
 
 export const metadata: Metadata = { title: "Create my roadmap", robots: { index: false } };
 
+type Props = { searchParams: Promise<{ from?: string | string[] }> };
+
 /**
  * Create my roadmap (IMPLEMENTATION_PLAN.md § 5.4): the goal, in the user's
  * own words, plus the time they have. Credits sit beside it so the cost is
  * never a surprise. Saving moves on to the quick check (/roadmap/new/check),
- * where the roadmap is created. src/proxy.ts guards this route.
+ * where the roadmap is created. ?from=job swaps the role for a pasted job
+ * description (IMPLEMENTATION_PLAN.md § 5.11). src/proxy.ts guards this route.
  */
-export default function CreateRoadmapPage() {
+export default function CreateRoadmapPage({ searchParams }: Props) {
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-[1120px] flex-col px-4 sm:px-6">
       <AppHeader />
@@ -40,10 +43,11 @@ export default function CreateRoadmapPage() {
         </h1>
         <p className="mt-3 max-w-[60ch] text-[17px] text-ink-2">
           Tell us what you’re preparing for and how much time you have. Your roadmap is planned from this and your profile,
-          so it starts where you are, not at lesson one.
+          so it starts where you are, not at lesson one. Have a job post in mind? Paste it, and the roadmap is built for
+          that job.
         </p>
         <Suspense fallback={<PageFallback />}>
-          <CreateRoadmap />
+          <CreateRoadmap searchParams={searchParams} />
         </Suspense>
       </main>
     </div>
@@ -59,7 +63,8 @@ function PageFallback() {
   );
 }
 
-async function CreateRoadmap() {
+async function CreateRoadmap({ searchParams }: Props) {
+  const { from } = await searchParams;
   const session = await readSession(new Headers(await headers()));
   if (!session) redirect("/sign-in?next=/roadmap/new");
   if (session.user.onboardingStep < ONBOARDING_COMPLETE) redirect("/onboarding");
@@ -87,6 +92,9 @@ async function CreateRoadmap() {
   // A goal that already has a roadmap is kept as it is; this form starts a new one.
   const editable = goal && !goal.hasRoadmap ? goal : null;
   const hours = HOURS_PER_WEEK.find((option) => option.value === editable?.hoursPerWeek)?.value ?? null;
+  // Opens on the kind of goal being edited unless a tab was picked.
+  const source = from === "job" || (from !== "role" && editable?.type === "JOB_DESCRIPTION") ? "job" : "role";
+  const editingJob = editable?.type === "JOB_DESCRIPTION";
 
   return (
     <div className="mt-10 grid items-start gap-10 lg:grid-cols-[minmax(0,560px)_minmax(0,1fr)] lg:gap-14">
@@ -100,10 +108,15 @@ async function CreateRoadmap() {
               nextCreditOn={balance.roadmaps.left === 0 ? formatResetDate(balance.window.end, user.timezone) : null}
             />
           ) : null}
+          <SourceSwitch source={source} />
           <GoalForm
+            key={source}
+            source={source}
             dateRange={{ min: todayText(), max: latestDateText() }}
             defaults={{
-              targetRole: editable?.targetRole ?? user.profile?.targetRoleText ?? "",
+              // A JD goal's name comes from its post, so the role field starts from the profile instead.
+              targetRole: (editingJob ? null : editable?.targetRole) ?? user.profile?.targetRoleText ?? "",
+              rawText: editable?.jobDescription?.rawText ?? "",
               hoursPerWeek: hours,
               targetDate: dateOnlyText(editable?.targetDate ?? null),
               notes: editable?.notes ?? "",
@@ -116,6 +129,39 @@ async function CreateRoadmap() {
         <ProfileBasis profile={user.profile} />
       </aside>
     </div>
+  );
+}
+
+/**
+ * Two ways to say what they're preparing for. They're links, not tabs: each
+ * is its own form with its own action, and the choice survives a reload.
+ */
+function SourceSwitch({ source }: { source: "role" | "job" }) {
+  const options = [
+    { value: "role", label: "A role", detail: "In your own words", href: "/roadmap/new?from=role" },
+    { value: "job", label: "A job description", detail: "Paste a job post", href: "/roadmap/new?from=job" },
+  ] as const;
+  return (
+    <nav aria-label="What your roadmap is for" className="grid grid-cols-2 gap-1.5 rounded-tile bg-sunken p-1.5 shadow-clay-press">
+      {options.map((option) => {
+        const current = option.value === source;
+        return (
+          <Link
+            key={option.value}
+            href={option.href}
+            replace
+            scroll={false}
+            aria-current={current ? "page" : undefined}
+            className={`flex min-h-14 flex-col justify-center rounded-[calc(var(--radius-tile)-4px)] px-4 py-2 transition-[background-color,box-shadow] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pine forced-colors:border forced-colors:border-[CanvasText] ${
+              current ? "bg-raised shadow-clay-1" : "hover:bg-raised/60"
+            }`}
+          >
+            <span className={`text-[16px] font-bold ${current ? "text-ink" : "text-ink-2"}`}>{option.label}</span>
+            <span className="text-[14px] leading-snug text-ink-3">{option.detail}</span>
+          </Link>
+        );
+      })}
+    </nav>
   );
 }
 

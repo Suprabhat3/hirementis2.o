@@ -17,6 +17,8 @@ export async function loadActiveGoal(userId: string) {
       targetDate: true,
       hoursPerWeek: true,
       notes: true,
+      type: true,
+      jobDescription: { select: { rawText: true, status: true } },
       roadmaps: { where: { status: { not: "FAILED" } }, select: { status: true } },
     },
   });

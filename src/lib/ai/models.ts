@@ -17,6 +17,7 @@ export const AI_FEATURES = {
   "roadmap.adapt": { model: "gpt-6-luna" },
   "interview.plan": { model: "gpt-6-luna" },
   "interview.feedback": { model: "gpt-6-luna" },
+  "jd.parse": { model: "gpt-6-luna" },
 } as const satisfies Record<string, { model: string }>;
 
 export type AiFeature = keyof typeof AI_FEATURES;

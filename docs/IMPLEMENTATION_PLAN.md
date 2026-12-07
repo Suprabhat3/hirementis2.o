@@ -657,8 +657,10 @@ Feedback generation, delivery metrics, a report UI with synced playback, `UserSk
 
 **Done when:** a detailed report appears after every interview, and the skill snapshot and roadmap update from it.
 
-### Phase 9 — Job-Description Goals
+### Phase 9 — Job-Description Goals (built)
 This is built last on purpose. The core loop (roadmap → tasks → interview → feedback) can launch without it if needed.
+
+Built: `src/modules/jobs/` (save action, `jd/submitted` parse job, coverage), a "A role / A job description" switch on Create my roadmap, the quick check waiting for the post to be read, the parsed JD fed to `roadmap.questions`, `roadmap.assess`, `roadmap.plan` and `interview.plan`, a "How you match this job" panel on the roadmap page, and job-specific interviews (`COMPANY` type, new Vapi assistants: run `pnpm vapi:sync`). Changes from below: paste only (PDF upload comes later, with URL import), readiness per JD is the JD goal's `Goal.readiness`, and skill match uses `UserSkill` levels (ready at 3 of 5), with `roadmap.assess` told to name skills as the JD does. Migration: `20261207160000_phase_9_job_descriptions`.
 
 JD input and parsing, JD goals, roadmaps that reuse completed library modules, JD-specific interviews, and a readiness score.
 

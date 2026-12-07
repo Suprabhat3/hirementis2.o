@@ -31,13 +31,18 @@ export async function createRoadmap(_previous: RoadmapActionResult, formData: Fo
   const db = getDatabase();
   const goal = await db.goal.findFirst({
     where: { userId, isActive: true },
-    select: { id: true, targetRole: true, notes: true, quickCheck: true },
+    select: {
+      id: true, targetRole: true, notes: true, quickCheck: true, jobDescriptionId: true,
+      jobDescription: { select: { status: true } },
+    },
   });
   if (!goal) redirect("/roadmap/new");
+  // A JD goal is planned from the post, so it has to be read first (the quick check page waits for it).
+  if (goal.jobDescription && goal.jobDescription.status !== "DONE") redirect("/roadmap/new/check");
 
   // Only answers to the questions we asked, with choices we offered, are kept.
   const quickCheck = readQuickCheck(goal.quickCheck);
-  if (quickCheck && quickCheck.goalKey === goalKey(goal.targetRole, goal.notes)) {
+  if (quickCheck && quickCheck.goalKey === goalKey(goal.targetRole, goal.notes, goal.jobDescriptionId)) {
     const answers: Record<string, string> = {};
     for (const question of quickCheck.questions) {
       const choiceId = formData.get(`answer:${question.id}`);

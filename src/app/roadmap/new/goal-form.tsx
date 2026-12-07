@@ -9,35 +9,44 @@ import { Icon } from "@/components/ui/icon";
 import { UnsavedChangesGuard } from "@/components/ui/unsaved-changes";
 import { saveGoal } from "@/modules/goals/actions";
 import { HOURS_PER_WEEK } from "@/modules/goals/schemas";
+import { saveJobGoal } from "@/modules/jobs/actions";
+import { JOB_TEXT } from "@/modules/jobs/schemas";
 
 type Defaults = {
   targetRole: string;
+  /** The pasted job description, for source "job". */
+  rawText: string;
   hoursPerWeek: number | null;
   /** YYYY-MM-DD, or "" for no date. */
   targetDate: string;
   notes: string;
 };
 
-const FIELD_ORDER = ["targetRole", "hoursPerWeek", "targetDate", "notes"] as const;
+const FIELD_ORDER = ["targetRole", "rawText", "hoursPerWeek", "targetDate", "notes"] as const;
 
 /**
- * The goal behind a roadmap. Saving updates the active goal while it has no
- * roadmap yet (see saveGoal), then moves on to the quick check. `dateRange`
- * comes from the server so the date field renders the same on both sides.
+ * The goal behind a roadmap: a role in their words (`source` "role", saveGoal)
+ * or a pasted job description ("job", saveJobGoal, IMPLEMENTATION_PLAN.md
+ * § 5.11). Saving updates the active goal while it has no roadmap yet, then
+ * moves on to the quick check. `dateRange` comes from the server so the date
+ * field renders the same on both sides.
  */
 export function GoalForm({
+  source,
   defaults,
   dateRange,
 }: {
+  source: "role" | "job";
   defaults: Defaults;
   dateRange: { min: string; max: string };
 }) {
   // Controlled, so a failed save keeps what they typed.
   const [values, setValues] = useState(defaults);
-  const [state, action, pending] = useActionState(saveGoal, null);
+  const [state, action, pending] = useActionState(source === "job" ? saveJobGoal : saveGoal, null);
   const errors = state?.errors ?? {};
   const formRef = useRef<HTMLFormElement>(null);
-  const dirty = FIELD_ORDER.some((key) => (values[key] ?? "") !== (defaults[key] ?? ""));
+  const fields = FIELD_ORDER.filter((key) => key !== (source === "job" ? "targetRole" : "rawText"));
+  const dirty = fields.some((key) => (values[key] ?? "") !== (defaults[key] ?? ""));
 
   // After a failed save, move focus to the first field that needs fixing.
   useEffect(() => {
@@ -53,15 +62,19 @@ export function GoalForm({
       {/* Beside the form, not in it: the dialog has its own form. */}
       <UnsavedChangesGuard dirty={dirty && !pending} />
       <form ref={formRef} action={action} noValidate className="flex flex-col gap-8">
-        <RoleCombobox
-          id="targetRole"
-          name="targetRole"
-          label="What are you preparing for?"
-          hint="A role in your own words, like “Backend engineer at a fintech” or “Data analyst internship”."
-          value={values.targetRole}
-          onValue={(targetRole) => set("targetRole", targetRole)}
-          error={errors.targetRole}
-        />
+        {source === "job" ? (
+          <JobText value={values.rawText} onValue={(rawText) => set("rawText", rawText)} error={errors.rawText} />
+        ) : (
+          <RoleCombobox
+            id="targetRole"
+            name="targetRole"
+            label="What are you preparing for?"
+            hint="A role in your own words, like “Backend engineer at a fintech” or “Data analyst internship”."
+            value={values.targetRole}
+            onValue={(targetRole) => set("targetRole", targetRole)}
+            error={errors.targetRole}
+          />
+        )}
 
         <fieldset aria-describedby="hours-message" className="flex flex-col gap-2.5">
           <legend className="field-label mb-2.5">How much time can you give each week?</legend>
@@ -152,9 +165,69 @@ export function GoalForm({
           <SubmitButton pending={pending} pendingLabel="Saving…">
             Save and continue
           </SubmitButton>
-          <p className="text-center text-sm text-ink-3">Next, a few quick questions. Saving your goal doesn’t use a credit.</p>
+          <p className="text-center text-sm text-ink-3">
+            {source === "job"
+              ? "Next, we read the job description and ask a few quick questions. Saving doesn’t use a credit."
+              : "Next, a few quick questions. Saving your goal doesn’t use a credit."}
+          </p>
         </div>
       </form>
     </>
+  );
+}
+
+const JOB_PLACEHOLDER = [
+  "Backend Engineer, Payments",
+  "",
+  "What you’ll do",
+  "• Build and run the APIs behind our checkout…",
+  "",
+  "What we’re looking for",
+  "• 2+ years with Node.js or Go",
+  "• Strong SQL…",
+].join("\n");
+
+/**
+ * The pasted post. It grows with its text up to a cap, then scrolls. The
+ * count only turns to a warning near the limit, so it doesn't nag while typing.
+ */
+function JobText({ value, onValue, error }: { value: string; onValue: (value: string) => void; error?: string }) {
+  const length = value.trim().length;
+  const short = length > 0 && length < JOB_TEXT.min;
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor="rawText" className="field-label">
+        Paste the job description
+      </label>
+      <p id="rawText-hint" className="text-sm text-ink-3">
+        The whole post: the role, what it involves and what it asks for. We read it once, and plan your roadmap and
+        practice interview around it.
+      </p>
+      <textarea
+        id="rawText"
+        name="rawText"
+        maxLength={JOB_TEXT.max}
+        value={value}
+        onChange={(event) => onValue(event.target.value)}
+        placeholder={JOB_PLACEHOLDER}
+        className="field-input field-sizing-content mt-1 min-h-[12lh] max-h-[28lh] w-full py-3 text-[15px] leading-relaxed"
+        aria-invalid={error ? true : undefined}
+        aria-describedby="rawText-hint rawText-message"
+      />
+      {error ? (
+        <p id="rawText-message" className="flex items-start gap-1.5 text-sm font-medium text-copper-ink">
+          <Icon icon={AlertCircleIcon} size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+          {error}
+        </p>
+      ) : (
+        <p id="rawText-message" className="text-sm text-ink-3 tabular-nums">
+          {short
+            ? `A bit more, please: job descriptions are usually at least ${JOB_TEXT.min} characters.`
+            : length > 0
+              ? `${length.toLocaleString("en-GB")} characters`
+              : "Copy it from the job site or the recruiter’s email. Links can’t be read yet."}
+        </p>
+      )}
+    </div>
   );
 }

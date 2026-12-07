@@ -8,6 +8,7 @@ import { interviewPlanSchema } from "@/lib/ai/schemas/interview";
 import { taskGradeSchema } from "@/lib/ai/schemas/tasks";
 import { getDatabase } from "@/lib/db";
 import { refundFailedCredit } from "@/modules/credits/service";
+import { readParsedJob } from "@/modules/jobs/read";
 import { missedQuestions } from "@/modules/learning/quiz-feedback";
 
 import { QUESTION_COUNTS } from "./config";
@@ -40,6 +41,7 @@ export const planInterviewJob = inngest.createFunction({
       select: {
         type: true, durationMin: true, focus: true, roadmapItemId: true,
         goal: { select: { targetRole: true } },
+        jobDescription: { select: { parsed: true } },
         roadmapItem: { select: { libraryModule: { select: { title: true, outline: true } } } },
       },
     });
@@ -49,7 +51,13 @@ export const planInterviewJob = inngest.createFunction({
       await failPlanning(sessionId, PLAN_FAILED);
       return { failed: true };
     }
-    const behavioral = session.type === "BEHAVIORAL";
+    // Job-specific practice mixes in behavioral questions, so it reads experience and projects too.
+    const behavioral = session.type === "BEHAVIORAL" || session.type === "COMPANY";
+    const job = session.type === "COMPANY" ? readParsedJob(session.jobDescription?.parsed) : null;
+    if (session.type === "COMPANY" && !job) {
+      await failPlanning(sessionId, PLAN_FAILED);
+      return { failed: true };
+    }
     const [profile, skills, attempts] = await Promise.all([
       db.profile.findUnique({
         where: { userId },
@@ -79,6 +87,10 @@ export const planInterviewJob = inngest.createFunction({
         input: JSON.stringify({
           type: session.type, minutes: session.durationMin, questionCount: { min, max },
           targetRole: session.goal?.targetRole, focus: session.focus, module: session.roadmapItem?.libraryModule,
+          jobDescription: job ? {
+            title: job.title, company: job.company, seniority: job.seniority, summary: job.summary,
+            responsibilities: job.responsibilities, skills: job.skills, likelyInterviewTopics: job.interviewHints,
+          } : undefined,
           profile, skills, weakPoints,
         }),
       });
