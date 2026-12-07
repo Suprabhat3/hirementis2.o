@@ -2,8 +2,6 @@ import { getInterviewProvider } from "@/lib/interview-provider";
 import { WebhookAuthError } from "@/lib/interview-provider/types";
 import { handleInterviewEvent } from "@/modules/interviews/webhook";
 
-export const runtime = "nodejs";
-
 export async function POST(request: Request) {
   const provider = getInterviewProvider();
   if (!provider) return new Response(null, { status: 503 });
