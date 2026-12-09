@@ -2,14 +2,26 @@ import type { Ref } from "react";
 
 import type { GradeFeedback, QuizResult } from "@/modules/learning/types";
 
-export function GradePanel({ feedback, headingRef }: { feedback: GradeFeedback; headingRef?: Ref<HTMLHeadingElement> }) {
+/**
+ * `awardText` is the XP sentence for a just-finished submission. It's read as
+ * part of the heading, which gets focus after grading, because the XP toast
+ * beside the panel is visual only: one announcement, not three.
+ */
+export function GradePanel({ feedback, headingRef, awardText }: {
+  feedback: GradeFeedback;
+  headingRef?: Ref<HTMLHeadingElement>;
+  awardText?: string;
+}) {
   const headline = `${feedback.passed ? "Passed" : "Didn’t pass"} · ${Math.round(feedback.score * 10)}/10`;
   return (
     <section
       aria-label="Review results"
-      className={`flex min-w-0 flex-col gap-4 rounded-paper p-5 wrap-anywhere sm:p-6 ${feedback.passed ? "bg-mint-wash text-pine-ink" : "bg-amber-wash text-amber-ink"}`}
+      className={`flex min-w-0 flex-col gap-4 rounded-paper p-5 wrap-anywhere sm:p-6 ${feedback.passed ? "bg-mint-wash text-pine-ink" : "bg-copper-wash text-copper-ink"}`}
     >
-      <h2 ref={headingRef} tabIndex={headingRef ? -1 : undefined} className="text-xl leading-tight font-bold tabular-nums">{headline}</h2>
+      <h2 ref={headingRef} tabIndex={headingRef ? -1 : undefined} className="text-heading leading-tight font-bold tabular-nums">
+        {headline}
+        {awardText ? <span className="sr-only">. {awardText}</span> : null}
+      </h2>
       {feedback.kind === "quiz" ? <QuizResults questions={feedback.questions} /> : <AiReview grade={feedback.grade} />}
     </section>
   );
@@ -21,9 +33,9 @@ function QuizResults({ questions }: { questions: QuizResult[] }) {
       {questions.map((question, index) => (
         <li key={question.questionId} className="flex flex-col gap-1 py-3 first:pt-0 last:pb-0">
           <h3 className="font-bold">{index + 1}. {question.prompt}</h3>
-          <p className="text-sm font-semibold">{question.correct ? "Correct" : "Incorrect"}</p>
-          <p className="text-sm">Your answer: {question.selected}</p>
-          {question.correct ? null : <p className="text-sm">Correct answer: {question.correctAnswer}</p>}
+          <p className="text-meta font-semibold">{question.correct ? "Correct" : "Incorrect"}</p>
+          <p className="text-meta">Your answer: {question.selected}</p>
+          {question.correct ? null : <p className="text-meta">Correct answer: {question.correctAnswer}</p>}
           <p className="leading-relaxed">{question.explanation}</p>
         </li>
       ))}

@@ -39,19 +39,19 @@ export function InterviewerTile({ speaking, take, paused = false, animate = true
   }, [active, playVideo]);
 
   return (
-    <div className="relative aspect-video overflow-hidden rounded-[20px] bg-pine-deep">
+    <div className="relative aspect-video overflow-hidden rounded-tile bg-pine-deep [@media(max-height:500px)]:max-h-[calc(100dvh-6.5rem)]">
       <Image src={`/interview/interviewer-${poster}.webp`} alt="" fill unoptimized
         sizes="(max-width: 880px) 100vw, 880px" className="object-cover" />
       {playVideo ? takes.map((name, index) => (
         <video key={name} ref={(element) => { videos.current[index] = element; }}
           aria-hidden="true" loop muted playsInline preload="auto" poster="/interview/interviewer-listening.webp"
           width="1280" height="720"
-          className={`pointer-events-none absolute inset-0 size-full rounded-[20px] object-cover transition-opacity duration-150 ${index === active ? "opacity-100" : "opacity-0"}`}>
+          className={`pointer-events-none absolute inset-0 size-full rounded-tile object-cover transition-opacity duration-150 ${index === active ? "opacity-100" : "opacity-0"}`}>
           <source src={`/interview/interviewer-${name}.webm`} type="video/webm" />
           <source src={`/interview/interviewer-${name}.mp4`} type="video/mp4" />
         </video>
       )) : null}
-      <span className="absolute bottom-3 left-3 rounded-full bg-stage px-3 py-1 text-xs font-semibold text-on-dark sm:bottom-4 sm:left-4">
+      <span className="absolute bottom-3 left-3 rounded-full bg-stage px-3 py-1 text-label font-semibold text-on-dark sm:bottom-4 sm:left-4">
         AI interviewer{animate ? ` · ${speaking ? "Speaking" : "Listening"}` : ""}
       </span>
     </div>

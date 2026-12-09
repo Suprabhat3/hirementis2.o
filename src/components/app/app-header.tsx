@@ -1,8 +1,6 @@
 import { headers } from "next/headers";
 import { Suspense } from "react";
 
-import Link from "next/link";
-
 import { AccountMenu } from "@/components/account/account-menu";
 import { Logo } from "@/components/brand/logo";
 import { LevelPill, StreakPill } from "@/components/gamification/pills";
@@ -10,20 +8,26 @@ import { readSession } from "@/modules/auth/session";
 import { loadStats } from "@/modules/gamification/queries";
 import { ONBOARDING_COMPLETE } from "@/modules/onboarding/steps";
 
+import { AppNav } from "./app-nav";
 import { TimezoneSync } from "./timezone-sync";
 
 /**
- * The signed-in app's header: logo, streak and level (once there's any XP),
- * and the account menu. Also saves the browser's timezone for streak days.
- * Used by the dashboard and roadmap pages.
+ * The signed-in app's header: logo, the section nav, streak and level (once
+ * there's any XP), and the account menu. Also saves the browser's timezone for
+ * streak days. Below 980px the nav drops to its own row under the logo.
  */
 export function AppHeader() {
   return (
-    <header className="flex items-center justify-between gap-4 pt-6 sm:pt-8">
+    <header className="flex flex-wrap items-center gap-x-6 gap-y-1 pt-6 sm:pt-8">
       <Logo height={28} collapse />
-      <Suspense fallback={<div className="size-12" aria-hidden="true" />}>
-        <HeaderAccount />
-      </Suspense>
+      <div className="order-last w-full min-[980px]:order-none min-[980px]:w-auto">
+        <AppNav />
+      </div>
+      <div className="ml-auto">
+        <Suspense fallback={<div className="size-12" aria-hidden="true" />}>
+          <HeaderAccount />
+        </Suspense>
+      </div>
     </header>
   );
 }
@@ -37,10 +41,14 @@ async function HeaderAccount() {
     <div className="flex items-center gap-3">
       <TimezoneSync serverTimezone={session.user.timezone} />
       {stats && (stats.totalXp || stats.streak) ? (
-        <Link href="/dashboard" className="flex items-center gap-2 rounded-full">
+        // Earned status, not a control: the dashboard link lives in the nav.
+        <p className="flex items-center gap-2">
+          <span className="sr-only">Your progress: </span>
           <StreakPill streak={stats.streak} compact />
-          <span className="hidden sm:inline-flex"><LevelPill level={stats.level} compact /></span>
-        </Link>
+          <span className="hidden sm:inline-flex">
+            <LevelPill level={stats.level} compact />
+          </span>
+        </p>
       ) : null}
       <AccountMenu
         name={session.user.name}

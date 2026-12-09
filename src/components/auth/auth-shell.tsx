@@ -33,7 +33,7 @@ export function AuthShell({
             <h1 className="text-[clamp(2rem,4vw,3rem)] leading-[1.02] font-bold tracking-[-0.03em] text-ink">
               {title}
             </h1>
-            <div className="text-[17px] text-ink-2">{intro}</div>
+            <div className="text-strong text-ink-2">{intro}</div>
           </div>
           {children}
         </div>

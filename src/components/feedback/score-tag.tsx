@@ -12,7 +12,7 @@ export function ScoreTag({ score, size = "md", className = "" }: { score: number
   const { word, tone } = scoreWord(score);
   return (
     <span
-      className={`inline-flex shrink-0 items-center gap-1.5 rounded-chip font-semibold tabular-nums whitespace-nowrap forced-colors:border forced-colors:border-[CanvasText] ${toneStyle[tone]} ${size === "lg" ? "px-3.5 py-1.5 text-base" : "px-3 py-1 text-sm"} ${className}`}
+      className={`inline-flex shrink-0 items-center gap-1.5 rounded-chip font-semibold tabular-nums whitespace-nowrap forced-colors:border forced-colors:border-[CanvasText] ${toneStyle[tone]} ${size === "lg" ? "px-3.5 py-1.5 text-body" : "px-3 py-1 text-sm"} ${className}`}
     >
       <span className="font-display font-bold">{formatScore(score)}</span>
       <span aria-hidden="true">·</span>

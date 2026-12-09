@@ -9,7 +9,7 @@
   margin: 0;
   padding: 8px;
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: var(--radius-paper);
   background: var(--paper);
   box-shadow: var(--paper-shadow);
   color: var(--ink);

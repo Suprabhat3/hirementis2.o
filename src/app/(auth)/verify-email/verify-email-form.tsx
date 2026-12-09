@@ -32,13 +32,23 @@ export function VerifyEmailForm() {
   const [pending, setPending] = useState(false);
   const [resending, setResending] = useState(false);
   const [cooldown, setCooldown] = useState(knownEmail ? RESEND_COOLDOWN_SECONDS : 0);
+  // The countdown itself is not live (it would talk every second); this
+  // always-mounted region speaks only when something changes for the user.
+  const [resendStatus, setResendStatus] = useState("");
   const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
     if (cooldown <= 0) return;
-    const timer = setTimeout(() => setCooldown((s) => s - 1), 1000);
+    const timer = setTimeout(() => {
+      setCooldown((s) => s - 1);
+      if (cooldown === 1) setResendStatus("You can send a new code now.");
+    }, 1000);
     return () => clearTimeout(timer);
   }, [cooldown]);
+
+  function focusField(name: "email" | "code") {
+    formRef.current?.querySelector<HTMLInputElement>(`[name="${name}"]`)?.focus();
+  }
 
   async function verify(event?: FormEvent<HTMLFormElement>) {
     event?.preventDefault();
@@ -51,7 +61,12 @@ export function VerifyEmailForm() {
     const badCode = otp.length === CODE_LENGTH ? null : `Enter all ${CODE_LENGTH} digits from the email.`;
     setEmailError(badEmail);
     setCodeError(badCode);
-    if (badEmail || badCode) return;
+    const firstInvalid = badEmail && !knownEmail ? "email" : badCode ? "code" : null;
+    if (firstInvalid) {
+      focusField(firstInvalid);
+      return;
+    }
+    if (badEmail) return;
 
     setPending(true);
     setNotice(null);
@@ -59,6 +74,7 @@ export function VerifyEmailForm() {
     if (error) {
       setPending(false);
       setCodeError(authErrorMessage(error));
+      focusField("code");
       return;
     }
     router.push(authHref("/sign-in", { email: address, verified: "1", next }));
@@ -68,9 +84,13 @@ export function VerifyEmailForm() {
     const address = email.trim().toLowerCase();
     const badEmail = validateEmail(address);
     setEmailError(badEmail);
-    if (badEmail) return;
+    if (badEmail) {
+      if (!knownEmail) focusField("email");
+      return;
+    }
 
     setResending(true);
+    setResendStatus("");
     setNotice(null);
     const { error } = await authClient.emailOtp.sendVerificationOtp({ email: address, type: "email-verification" });
     setResending(false);
@@ -82,6 +102,7 @@ export function VerifyEmailForm() {
     setCodeError(null);
     setNotice(`We sent a new code to ${address}. It works for 5 minutes.`);
     setCooldown(RESEND_COOLDOWN_SECONDS);
+    setResendStatus("New code sent.");
   }
 
   function onCodeChange(value: string) {
@@ -97,7 +118,11 @@ export function VerifyEmailForm() {
   return (
     <div className="flex flex-col gap-6">
       <form ref={formRef} onSubmit={verify} noValidate className="flex flex-col gap-5">
-        {notice ? <FormNotice tone="success">{notice}</FormNotice> : null}
+        {notice ? (
+          <FormNotice tone="success" announce={false}>
+            {notice}
+          </FormNotice>
+        ) : null}
         {knownEmail ? null : (
           <TextField
             id="email"
@@ -108,6 +133,7 @@ export function VerifyEmailForm() {
             inputMode="email"
             spellCheck={false}
             placeholder="name@example.com"
+            aria-required="true"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             error={emailError}
@@ -123,18 +149,22 @@ export function VerifyEmailForm() {
           maxLength={CODE_LENGTH}
           value={code}
           onChange={(e) => onCodeChange(e.target.value)}
+          aria-required="true"
           error={codeError}
           hint="The code works for 5 minutes."
           autoFocus={Boolean(knownEmail)}
-          className="text-center text-[28px] font-bold tracking-[0.35em] tabular-nums"
+          className="text-center text-figure font-bold tracking-[0.35em] tabular-nums"
         />
         <SubmitButton pending={pending} pendingLabel="Checking the code…">
           Verify email
         </SubmitButton>
       </form>
 
-      <div className="flex flex-col gap-2 text-[15px] text-ink-2">
-        <p aria-live="polite">
+      <div className="flex flex-col gap-2 text-ui text-ink-2">
+        <p role="status" className="sr-only">
+          {resendStatus}
+        </p>
+        <p>
           Didn’t get it? Check spam, or{" "}
           {cooldown > 0 ? (
             <span className="tabular-nums">send a new code in {cooldown}s</span>

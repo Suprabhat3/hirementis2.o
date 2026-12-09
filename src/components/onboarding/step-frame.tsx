@@ -22,7 +22,7 @@ export function StepFrame({
   const heading = (
     <>
       <h1 className="text-[clamp(2rem,4vw,3rem)] leading-[1.02] font-bold tracking-[-0.03em] text-ink">{title}</h1>
-      <div className="mt-3 max-w-[56ch] text-[17px] text-ink-2">{intro}</div>
+      <div className="mt-3 max-w-[56ch] text-strong text-ink-2">{intro}</div>
     </>
   );
 

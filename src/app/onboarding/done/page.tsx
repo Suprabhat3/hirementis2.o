@@ -37,7 +37,7 @@ async function NextUp() {
   const user = await loadOnboardingStep("done");
   const role = user.profile?.targetRoleText;
   return (
-    <p className="mt-3 max-w-[52ch] text-[17px] text-ink-2">
+    <p className="mt-3 max-w-[52ch] text-strong text-ink-2">
       Next, confirm what you’re preparing for
       {role ? (
         <>

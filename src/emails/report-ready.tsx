@@ -16,9 +16,12 @@ export function ReportReadyEmail({
 }) {
   return (
     <Html lang="en">
-      <Head />
+      <Head>
+        <meta name="color-scheme" content="light" />
+        <meta name="supported-color-schemes" content="light" />
+      </Head>
       <Preview>{`${score}/10 · ${verdict}. Here’s what to work on next.`}</Preview>
-      <Body>
+      <Body style={{ backgroundColor: "#ffffff", color: "#11241d" }}>
         <Container>
           <Heading>Your interview report is ready</Heading>
           <Text>
@@ -28,7 +31,7 @@ export function ReportReadyEmail({
           <Text style={{ fontWeight: 700 }}>
             <Link href={url}>Open your report</Link>
           </Text>
-          <Text style={{ fontSize: 13, color: "#5b6b63" }}>
+          <Text style={{ fontSize: 13, color: "#52665e" }}>
             You get this once after each mock interview you finish on HireMentis.
           </Text>
         </Container>

@@ -104,6 +104,7 @@ export function SignInForm({ googleEnabled }: { googleEnabled: boolean }) {
           inputMode="email"
           spellCheck={false}
           placeholder="name@example.com"
+          aria-required="true"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           error={errors.email}
@@ -113,11 +114,12 @@ export function SignInForm({ googleEnabled }: { googleEnabled: boolean }) {
           name="password"
           label="Password"
           autoComplete="current-password"
+          aria-required="true"
           autoFocus={Boolean(confirmation && email)}
           error={errors.password}
           labelAside={
             <Link
-              className="quiet-link text-sm"
+              className="quiet-link -my-3 inline-flex min-h-11 items-center text-sm"
               href={authHref("/forgot-password", { email: email.trim() || null, next: rawNext })}
             >
               Forgot password?
@@ -129,7 +131,7 @@ export function SignInForm({ googleEnabled }: { googleEnabled: boolean }) {
         </SubmitButton>
       </form>
 
-      <p className="text-[15px] text-ink-2">
+      <p className="text-ui text-ink-2">
         New to HireMentis?{" "}
         <Link className="quiet-link" href={authHref("/sign-up", { next: rawNext })}>
           Create an account

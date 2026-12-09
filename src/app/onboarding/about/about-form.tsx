@@ -37,7 +37,14 @@ export function AboutForm({ defaults, editing = false }: { defaults: Defaults; e
   useEffect(() => {
     const found = state?.errors ?? {};
     const first = (["name", "currentStatus", "location", "targetRole"] as const).find((key) => found[key]);
-    if (first) formRef.current?.querySelector<HTMLInputElement>(`[name="${first}"]`)?.focus();
+    const field = first ? formRef.current?.querySelector<HTMLInputElement>(`[name="${first}"]`) : null;
+    if (!field) return;
+    // The radios are visually hidden, and focus moved by script may not match
+    // :focus-visible, so ask their choice card to show the ring until blur.
+    if (first === "currentStatus") field.closest("fieldset")?.setAttribute("data-focus-ring", "");
+    // The role box opens its list on focus; not when focus is moved for an error.
+    if (field.getAttribute("role") === "combobox") field.dataset.quietFocus = "";
+    field.focus();
   }, [state]);
 
   const set = (key: keyof Defaults) => (event: ChangeEvent<HTMLInputElement>) =>
@@ -63,18 +70,25 @@ export function AboutForm({ defaults, editing = false }: { defaults: Defaults; e
         name="name"
         label="Your name"
         autoComplete="name"
+        aria-required="true"
         value={values.name}
         onChange={set("name")}
         error={errors.name}
       />
 
-      <fieldset aria-describedby={errors.currentStatus ? "status-message" : undefined} className="flex flex-col gap-2.5">
+      <fieldset
+        role="radiogroup"
+        aria-required="true"
+        aria-describedby={errors.currentStatus ? "status-message" : undefined}
+        onBlur={(event) => event.currentTarget.removeAttribute("data-focus-ring")}
+        className="group/status flex flex-col gap-2.5"
+      >
         <legend className="field-label mb-2.5">Which fits you best?</legend>
         <div className="grid gap-3 sm:grid-cols-3">
           {STATUS_OPTIONS.map((option) => (
             <label
               key={option.value}
-              className="group relative flex cursor-pointer flex-col gap-1 rounded-tile bg-ground px-4 py-3.5 shadow-clay-press transition-[box-shadow,background-color] hover:not-has-[:checked]:bg-raised/70 hover:not-has-[:checked]:shadow-[var(--clay-1)] has-[:checked]:bg-raised has-[:checked]:shadow-clay-1 has-[:checked]:outline-2 has-[:checked]:-outline-offset-2 has-[:checked]:outline-pine has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-3 has-[:focus-visible]:outline-pine forced-colors:border forced-colors:border-[CanvasText]"
+              className="group relative flex cursor-pointer flex-col gap-1 rounded-tile bg-ground px-4 py-3.5 shadow-clay-press transition-[box-shadow,background-color] hover:not-has-[:checked]:bg-raised/70 hover:not-has-[:checked]:shadow-[var(--clay-1)] has-[:checked]:bg-raised has-[:checked]:shadow-clay-1 has-[:checked]:outline-2 has-[:checked]:-outline-offset-2 has-[:checked]:outline-pine has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-3 has-[:focus-visible]:outline-pine group-data-[focus-ring]/status:has-[:focus]:outline-3 group-data-[focus-ring]/status:has-[:focus]:outline-offset-3 group-data-[focus-ring]/status:has-[:focus]:outline-pine forced-colors:border forced-colors:border-[CanvasText]"
             >
               <input
                 type="radio"
@@ -84,13 +98,13 @@ export function AboutForm({ defaults, editing = false }: { defaults: Defaults; e
                 onChange={() => setValues((current) => ({ ...current, currentStatus: option.value }))}
                 className="sr-only"
               />
-              <span className="flex items-center justify-between gap-2 text-[16px] font-bold text-ink">
+              <span className="flex items-center justify-between gap-2 text-body font-bold text-ink">
                 {option.label}
                 <span className="hidden size-6 place-items-center rounded-full bg-pine text-paper group-has-[:checked]:grid">
                   <Icon icon={Tick02Icon} size={14} aria-hidden="true" />
                 </span>
               </span>
-              <span className="text-[14px] leading-snug text-ink-2">{option.detail}</span>
+              <span className="text-meta leading-snug text-ink-2">{option.detail}</span>
             </label>
           ))}
         </div>
@@ -137,7 +151,10 @@ export function AboutForm({ defaults, editing = false }: { defaults: Defaults; e
             type="submit"
             name="then"
             value="dashboard"
-            disabled={pending}
+            aria-disabled={pending || undefined}
+            onClick={(event) => {
+              if (pending) event.preventDefault();
+            }}
             aria-busy={(pending && then === "dashboard") || undefined}
             className="btn btn-clay"
           >

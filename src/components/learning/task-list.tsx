@@ -1,7 +1,11 @@
 import Link from "next/link";
 
-import type { TaskStatus, TaskType } from "@/generated/prisma/enums";
+import type { TaskType } from "@/generated/prisma/enums";
 import type { ItemView, TaskSummary } from "@/modules/learning/types";
+
+import { TASK_STATUS_LABELS, TaskStatusChip } from "./status-chip";
+
+export { TASK_STATUS_LABELS };
 
 export const TASK_TYPE_LABELS: Record<TaskType, string> = {
   LESSON: "Lesson",
@@ -10,20 +14,6 @@ export const TASK_TYPE_LABELS: Record<TaskType, string> = {
   WRITTEN: "Written answer",
   PRACTICE: "Practice",
   PROJECT: "Project",
-};
-
-export const TASK_STATUS_LABELS: Record<TaskStatus, string> = {
-  TODO: "To do",
-  IN_PROGRESS: "In progress",
-  COMPLETED: "Done",
-  SKIPPED: "Skipped",
-};
-
-const statusStyle: Record<TaskStatus, string> = {
-  TODO: "bg-sunken text-ink-2",
-  IN_PROGRESS: "bg-amber-wash text-amber-ink",
-  COMPLETED: "bg-mint-wash text-pine-ink",
-  SKIPPED: "bg-sunken text-ink-2",
 };
 
 export function TaskList({ item }: { item: ItemView }) {
@@ -37,7 +27,7 @@ export function TaskList({ item }: { item: ItemView }) {
     <div className="flex flex-col gap-8">
       {item.status === "COMPLETED" ? (
         <section aria-labelledby="item-finished" className="rounded-paper bg-mint-wash p-5 text-pine-ink sm:p-6">
-          <h2 id="item-finished" className="text-2xl leading-tight font-bold">Item complete</h2>
+          <h2 id="item-finished" className="text-title leading-tight font-bold">Item complete</h2>
           {required.length ? <p className="mt-1">You finished all {required.length} required {required.length === 1 ? "task" : "tasks"}.</p> : null}
           {item.scores.length ? (
             <div className="mt-3">
@@ -61,7 +51,7 @@ export function TaskList({ item }: { item: ItemView }) {
       {tasks.length ? (
         <section aria-labelledby="item-tasks">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 id="item-tasks" className="text-2xl leading-tight font-bold text-ink">Tasks</h2>
+            <h2 id="item-tasks" className="text-title leading-tight font-bold text-ink">Tasks</h2>
             {required.length ? (
               <p className="text-sm font-semibold text-ink-2 tabular-nums">
                 {done} of {required.length} done <span className="sr-only">among required tasks</span>
@@ -73,7 +63,7 @@ export function TaskList({ item }: { item: ItemView }) {
       ) : null}
       {followUps.length ? (
         <section aria-labelledby="item-follow-ups">
-          <h2 id="item-follow-ups" className="text-2xl leading-tight font-bold text-ink">Added for you</h2>
+          <h2 id="item-follow-ups" className="text-title leading-tight font-bold text-ink">Added for you</h2>
           <TaskRows itemId={item.id} tasks={followUps} />
         </section>
       ) : null}
@@ -83,11 +73,19 @@ export function TaskList({ item }: { item: ItemView }) {
 
 function TaskRows({ itemId, tasks }: { itemId: string; tasks: TaskSummary[] }) {
   return (
-    <ol className="mt-3 divide-y divide-line rounded-paper bg-paper px-4 shadow-paper sm:px-6 forced-colors:border forced-colors:border-[CanvasText]">
+    <ol className="mt-3 divide-y divide-line rounded-paper bg-paper shadow-paper forced-colors:border forced-colors:border-[CanvasText]">
       {tasks.map((task) => (
-        <li key={task.id} className="flex flex-wrap items-start justify-between gap-x-5 gap-y-2 py-4">
+        // The whole row opens the task (the title link stretches over it); the
+        // report link sits above that layer so it stays its own target.
+        <li
+          key={task.id}
+          className="relative flex flex-wrap items-start justify-between gap-x-5 gap-y-2 px-4 py-4 transition-colors first:rounded-t-paper last:rounded-b-paper has-[a:hover]:bg-paper-tint sm:px-6"
+        >
           <div className="min-w-0 flex-1 basis-48">
-            <Link href={`/roadmap/items/${itemId}/tasks/${task.id}`} className="quiet-link inline-block rounded text-base font-semibold wrap-anywhere">
+            <Link
+              href={`/roadmap/items/${itemId}/tasks/${task.id}`}
+              className="quiet-link inline-block rounded text-body font-semibold wrap-anywhere after:absolute after:inset-0 after:rounded-[inherit]"
+            >
               {task.title}
             </Link>
             <p className="mt-1 text-sm text-ink-2 tabular-nums">
@@ -99,14 +97,12 @@ function TaskRows({ itemId, tasks }: { itemId: string; tasks: TaskSummary[] }) {
             </p>
             {task.reason ? <p className="mt-1 max-w-[68ch] leading-relaxed wrap-anywhere text-ink-2">{task.reason}</p> : null}
             {task.interviewId ? (
-              <Link href={`/interviews/${task.interviewId}`} className="quiet-link mt-1 inline-flex min-h-11 items-center text-sm">
+              <Link href={`/interviews/${task.interviewId}`} className="quiet-link relative z-10 mt-1 inline-flex min-h-11 items-center text-sm">
                 Open the interview report
               </Link>
             ) : null}
           </div>
-          <span className={`inline-flex shrink-0 items-center rounded-chip px-3 py-1 text-sm font-semibold ${statusStyle[task.status]}`}>
-            {TASK_STATUS_LABELS[task.status]}
-          </span>
+          <TaskStatusChip status={task.status} />
         </li>
       ))}
     </ol>

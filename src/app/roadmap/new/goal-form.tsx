@@ -92,13 +92,13 @@ export function GoalForm({
                   onChange={() => set("hoursPerWeek", option.value)}
                   className="sr-only"
                 />
-                <span className="flex items-center justify-between gap-2 text-[16px] font-bold text-ink tabular-nums">
+                <span className="flex items-center justify-between gap-2 text-body font-bold text-ink tabular-nums">
                   {option.label}
                   <span className="hidden size-6 place-items-center rounded-full bg-pine text-paper group-has-[:checked]:grid">
                     <Icon icon={Tick02Icon} size={14} aria-hidden="true" />
                   </span>
                 </span>
-                <span className="text-[14px] leading-snug text-ink-2">{option.detail}</span>
+                <span className="text-meta leading-snug text-ink-2">{option.detail}</span>
               </label>
             ))}
           </div>
@@ -144,7 +144,7 @@ export function GoalForm({
             value={values.notes}
             onChange={(event) => set("notes", event.target.value)}
             placeholder="Aiming for product companies. System design feels weak. I can only study on weekends."
-            className="field-input field-sizing-content min-h-28 py-3 text-[16px] leading-relaxed"
+            className="field-input field-sizing-content min-h-28 py-3 text-body leading-relaxed"
             aria-invalid={errors.notes ? true : undefined}
             aria-describedby="notes-message"
           />
@@ -210,7 +210,7 @@ function JobText({ value, onValue, error }: { value: string; onValue: (value: st
         value={value}
         onChange={(event) => onValue(event.target.value)}
         placeholder={JOB_PLACEHOLDER}
-        className="field-input field-sizing-content mt-1 min-h-[12lh] max-h-[28lh] w-full py-3 text-[15px] leading-relaxed"
+        className="field-input field-sizing-content mt-1 min-h-[12lh] max-h-[28lh] w-full py-3 text-ui leading-relaxed"
         aria-invalid={error ? true : undefined}
         aria-describedby="rawText-hint rawText-message"
       />

@@ -16,6 +16,7 @@ import { interviewCredit, interviewCreditLine, interviewView, requireInterviewUs
 
 import { CancelInterviewForm, InterviewLobby } from "./lobby";
 import { ReportView } from "./report/report-view";
+import { interviewStatusLabel } from "../status-labels";
 import { RetryReportForm } from "./report/retry-report";
 
 type Props = { params: Promise<{ id: string }> };
@@ -70,27 +71,29 @@ async function InterviewDetails({ params }: Props) {
       ) : (
         <div className="mt-6 flex w-full max-w-[760px] flex-col gap-5">
           <header>
-            <h1 className="text-3xl font-bold tracking-tight text-ink sm:text-4xl">{title}</h1>
+            <h1 className="text-figure leading-snug font-bold tracking-tight text-ink sm:text-4xl">{title}</h1>
             <p className="mt-2 wrap-anywhere text-ink-2">{description}</p>
           </header>
           <section className="space-y-3 rounded-paper bg-paper p-5 sm:p-6">
             {interview.status === "PLANNING" ? (
               <>
-                <h2 role="status" className="text-xl font-bold text-ink">Preparing your interview</h2>
+                <div role="status"><h2 className="text-heading leading-snug font-bold text-ink">Preparing your interview</h2></div>
                 <p className="text-ink-2">One credit is reserved. You can leave this page while we prepare your questions.</p>
                 <AutoRefresh stalledMessage="Preparation is taking longer than usual. Refresh to check again." />
                 <CancelInterviewForm id={id} />
               </>
             ) : interview.status === "READY" ? (
               <>
-                <h2 className="text-xl font-bold text-ink">{VAPI_UNAVAILABLE}</h2>
+                <h2 className="text-heading leading-snug font-bold text-ink">{VAPI_UNAVAILABLE}</h2>
                 <CancelInterviewForm id={id} />
               </>
             ) : interview.status === "IN_PROGRESS" || interview.status === "PROCESSING" ? (
               <>
-                <h2 role="status" className="text-xl font-bold text-ink">
-                  {interview.status === "IN_PROGRESS" ? "This call was interrupted" : "Saving your interview"}
-                </h2>
+                <div role="status">
+                  <h2 className="text-heading leading-snug font-bold text-ink">
+                    {interview.status === "IN_PROGRESS" ? "This call was interrupted" : "Saving your interview"}
+                  </h2>
+                </div>
                 <p className="text-ink-2">
                   {interview.status === "IN_PROGRESS"
                     ? "If the call is still open in another tab, continue there. Once it ends, we’ll save what we have."
@@ -104,7 +107,7 @@ async function InterviewDetails({ params }: Props) {
                 <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:gap-6">
                   <Illustration name="report-writing" className="w-40 shrink-0" />
                   <div className="space-y-2">
-                    <h2 role="status" className="text-xl font-bold text-ink">Writing your report</h2>
+                    <div role="status"><h2 className="text-heading leading-snug font-bold text-ink">Writing your report</h2></div>
                     <p className="text-ink-2">
                       We’re scoring each answer and checking your delivery. It usually takes about a minute, and we’ll email you when it’s ready.
                     </p>
@@ -115,7 +118,7 @@ async function InterviewDetails({ params }: Props) {
                 <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:gap-6">
                   <Illustration name="state-error" className="w-32 shrink-0" />
                   <div className="space-y-3">
-                    <h2 className="text-xl font-bold text-ink">{report.error === REPORT_NOTHING_ASKED ? "No report for this call" : "We couldn’t write your report"}</h2>
+                    <h2 className="text-heading leading-snug font-bold text-ink">{report.error === REPORT_NOTHING_ASKED ? "No report for this call" : "We couldn’t write your report"}</h2>
                     {report.error ? <p className="text-ink-2">{report.error}</p> : null}
                     {settled ? <p className="text-ink-2">{creditText}</p> : null}
                     {report.error === REPORT_NOTHING_ASKED ? null : <RetryReportForm sessionId={id} />}
@@ -123,7 +126,7 @@ async function InterviewDetails({ params }: Props) {
                 </div>
               ) : (
                 <>
-                  <h2 className="text-xl font-bold text-ink">Interview complete</h2>
+                  <h2 className="text-heading leading-snug font-bold text-ink">Interview complete</h2>
                   <p className="text-ink-2">{formatTime(interview.connectedSec ?? 0)} connected{settled ? ` · ${creditText}` : ""}</p>
                   <p className="text-ink-2">
                     {(interview.connectedSec ?? 0) < INTERVIEW_CHARGE_AFTER_SECONDS ? REPORT_TOO_SHORT : "This interview finished before feedback reports were available."}
@@ -133,7 +136,7 @@ async function InterviewDetails({ params }: Props) {
               )
             ) : (
               <>
-                <h2 className="text-xl font-bold text-ink">{interview.status === "ABANDONED" ? "Interview cancelled" : "Interview could not finish"}</h2>
+                <h2 className="text-heading leading-snug font-bold text-ink">{`Interview ${interviewStatusLabel(interview.status).toLowerCase()}`}</h2>
                 {interview.failureReason ? <p className="text-ink-2">{interview.failureReason}</p> : null}
                 {settled ? <p className="text-ink-2">{creditText}</p> : null}
                 <Link className="btn btn-clay" href="/interviews/new">Choose another interview</Link>
@@ -142,7 +145,7 @@ async function InterviewDetails({ params }: Props) {
           </section>
           {interview.status === "COMPLETED" || interview.turns.length ? (
             <section aria-labelledby="transcript-title">
-              <h2 id="transcript-title" className="mb-3 text-xl font-bold text-ink">Transcript</h2>
+              <h2 id="transcript-title" className="mb-3 text-heading leading-snug font-bold text-ink">Transcript</h2>
               {interview.turns.length ? (
                 <ol className="divide-y divide-line rounded-paper bg-paper px-5 sm:px-6">
                   {interview.turns.map((turn) => (

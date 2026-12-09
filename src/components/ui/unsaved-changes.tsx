@@ -76,10 +76,10 @@ export function UnsavedChangesGuard({ dirty }: { dirty: boolean }) {
           <Icon icon={AlertCircleIcon} size={20} aria-hidden="true" />
         </span>
         <div className="min-w-0">
-          <h1 id={titleId} className="text-[22px] leading-tight font-bold tracking-[-0.015em] text-ink">
+          <h2 id={titleId} className="text-title leading-tight font-bold tracking-[-0.015em] text-ink">
             Leave without saving?
-          </h1>
-          <p id={bodyId} className="mt-2 text-[16px] leading-relaxed text-ink-2">
+          </h2>
+          <p id={bodyId} className="mt-2 text-body leading-relaxed text-ink-2">
             You’ve changed things on this page that aren’t saved yet. If you leave now, those changes are lost.
           </p>
         </div>

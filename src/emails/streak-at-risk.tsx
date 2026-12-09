@@ -15,9 +15,12 @@ export function StreakAtRiskEmail({
   const heading = `Your ${streak}-day streak ends tonight`;
   return (
     <Html lang="en">
-      <Head />
+      <Head>
+        <meta name="color-scheme" content="light" />
+        <meta name="supported-color-schemes" content="light" />
+      </Head>
       <Preview>One task today keeps it going.</Preview>
-      <Body>
+      <Body style={{ backgroundColor: "#ffffff", color: "#11241d" }}>
         <Container>
           <Heading>{heading}</Heading>
           <Text>Finish one task before midnight to keep it going. Next up on your roadmap:</Text>
@@ -30,7 +33,7 @@ export function StreakAtRiskEmail({
               it.
             </Text>
           ) : null}
-          <Text style={{ fontSize: 13, color: "#5b6b63" }}>
+          <Text style={{ fontSize: 13, color: "#52665e" }}>
             You get this when a streak is about to end, at most once a day.{" "}
             <Link href={unsubscribeUrl}>Stop streak reminders</Link>
           </Text>

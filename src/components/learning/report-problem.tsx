@@ -18,8 +18,9 @@ const reasons = {
 
 export function ReportProblem({ taskId }: { taskId: string }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const titleRef = useRef<HTMLHeadingElement>(null);
   const [open, setOpen] = useState(false);
+  // Set by the form while a report is sending: Escape can't close it then.
+  const busy = useRef(false);
   const titleId = useId();
 
   return (
@@ -30,7 +31,7 @@ export function ReportProblem({ taskId }: { taskId: string }) {
         onClick={() => {
           setOpen(true);
           dialog.current?.showModal();
-          titleRef.current?.focus();
+          // The form mounts next and focuses Cancel, the choice that changes nothing.
         }}
       >
         Report a problem
@@ -39,21 +40,47 @@ export function ReportProblem({ taskId }: { taskId: string }) {
         ref={dialog}
         aria-labelledby={titleId}
         onClose={() => setOpen(false)}
+        onCancel={(event) => {
+          if (busy.current) event.preventDefault();
+        }}
         className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overscroll-contain rounded-paper bg-paper p-5 text-ink shadow-paper backdrop:bg-ink/35 sm:p-6 forced-colors:border forced-colors:border-[CanvasText]"
       >
-        <h2 ref={titleRef} id={titleId} tabIndex={-1} className="text-2xl leading-tight font-bold">Report a problem</h2>
-        {open ? <ReportForm taskId={taskId} close={() => dialog.current?.close()} /> : null}
+        <h2 id={titleId} className="text-title leading-tight font-bold">Report a problem</h2>
+        {open ? (
+          <ReportForm
+            taskId={taskId}
+            close={() => dialog.current?.close()}
+            onPending={(pending) => {
+              busy.current = pending;
+            }}
+          />
+        ) : null}
       </dialog>
     </>
   );
 }
 
-function ReportForm({ taskId, close }: { taskId: string; close: () => void }) {
+function ReportForm({ taskId, close, onPending }: {
+  taskId: string;
+  close: () => void;
+  onPending: (pending: boolean) => void;
+}) {
   const [state, submit, pending] = useActionState(reportProblem.bind(null, taskId), {});
   const noteId = useId();
   const [reason, setReason] = useState<string | null>(null);
   const [note, setNote] = useState("");
   const closeButton = useRef<HTMLButtonElement>(null);
+  const cancelButton = useRef<HTMLButtonElement>(null);
+
+  // Like the rebuild dialog, open on the least destructive choice.
+  useEffect(() => {
+    cancelButton.current?.focus();
+  }, []);
+
+  useEffect(() => {
+    onPending(pending);
+    return () => onPending(false);
+  }, [pending, onPending]);
 
   useEffect(() => {
     if (state.success) closeButton.current?.focus();
@@ -104,7 +131,7 @@ function ReportForm({ taskId, close }: { taskId: string; close: () => void }) {
       <ActionMessage state={state} />
       <div className="flex flex-wrap gap-3">
         <button type="submit" className="btn btn-pine" disabled={pending} aria-busy={pending || undefined}>{pending ? "Sending…" : "Send report"}</button>
-        <button type="button" className="btn btn-clay" onClick={close}>Cancel</button>
+        <button ref={cancelButton} type="button" className="btn btn-clay" disabled={pending} onClick={close}>Cancel</button>
       </div>
     </form>
   );

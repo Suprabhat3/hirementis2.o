@@ -12,7 +12,7 @@ export function StatsStrip({ stats }: { stats: StatsView }) {
       <div className="flex flex-wrap items-center gap-3">
         <StreakPill streak={stats.streak} freezes={stats.freezes} />
         <LevelPill level={stats.level} />
-        <p className={`text-[15px] font-semibold ${stats.todayDone ? "text-pine-ink" : "text-ink-2"}`}>
+        <p className={`text-ui font-semibold ${stats.todayDone ? "text-pine-ink" : "text-ink-2"}`}>
           {stats.todayDone
             ? "Today: done"
             : stats.streak
@@ -21,7 +21,7 @@ export function StatsStrip({ stats }: { stats: StatsView }) {
         </p>
       </div>
       <div className="flex flex-col gap-2">
-        <div className="flex flex-wrap items-baseline justify-between gap-2 text-[13px] font-semibold text-ink-2 tabular-nums">
+        <div className="flex flex-wrap items-baseline justify-between gap-2 text-label font-semibold text-ink-2 tabular-nums">
           <span>{stats.totalXp.toLocaleString("en-US")} XP</span>
           <span>{toGo.toLocaleString("en-US")} XP to level {stats.level + 1}</span>
         </div>

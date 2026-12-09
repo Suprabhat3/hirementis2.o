@@ -40,7 +40,7 @@ export function OnboardingProgress({ finished }: { finished?: number }) {
           const checked = index < reached;
           const well = (
             <span
-              className={`grid size-8 shrink-0 place-items-center rounded-[10px] text-[14px] font-bold tabular-nums ${
+              className={`grid size-8 shrink-0 place-items-center rounded-[10px] text-meta font-bold tabular-nums ${
                 checked ? "bg-pine text-paper" : state === "locked" ? "text-ink-3" : "text-pine-ink shadow-clay-press"
               }`}
             >
@@ -49,17 +49,22 @@ export function OnboardingProgress({ finished }: { finished?: number }) {
           );
           const status = checked ? " (done)" : state === "locked" ? " (not yet)" : "";
           const label = (
-            <span className={state === "current" ? "whitespace-nowrap" : "sr-only whitespace-nowrap sm:not-sr-only"}>
+            <span className={state === "current" ? "min-w-0 truncate" : "sr-only whitespace-nowrap sm:not-sr-only"}>
               {step.label}
               {status ? <span className="sr-only">{status}</span> : null}
             </span>
           );
-          const stone = `flex min-h-12 items-center gap-2.5 rounded-full py-2 pr-4 pl-2 text-[15px] font-semibold ${
+          // Below 640px only the current stone has a label, so the others drop
+          // their right padding and the current label truncates rather than
+          // pushing the path past a 360px screen.
+          const stone = `flex min-h-12 items-center gap-2.5 rounded-full py-2 pl-2 text-ui font-semibold ${
             state === "locked" ? "text-ink-3" : "bg-raised text-ink shadow-clay-1"
-          } ${state === "current" ? "flex-1 outline-2 -outline-offset-2 outline-pine sm:flex-none" : ""} forced-colors:border forced-colors:border-[CanvasText]`;
+          } ${
+            state === "current" ? "min-w-0 flex-1 pr-4 outline-2 -outline-offset-2 outline-pine sm:flex-none" : "pr-2 sm:pr-4"
+          } forced-colors:border forced-colors:border-[CanvasText]`;
 
           return (
-            <li key={step.slug} aria-current={state === "current" ? "step" : undefined} className={state === "current" ? "flex flex-1 sm:flex-none" : "flex"}>
+            <li key={step.slug} aria-current={state === "current" ? "step" : undefined} className={state === "current" ? "flex min-w-0 flex-1 sm:flex-none" : "flex"}>
               {state === "done" || state === "open" ? (
                 <Link href={step.path} className={`${stone} clay-lift`}>
                   {well}
@@ -74,7 +79,7 @@ export function OnboardingProgress({ finished }: { finished?: number }) {
             </li>
           );
         })}
-        <li className="on-dark ml-auto flex min-h-12 items-center gap-2 rounded-full bg-pine-deep py-2 pr-4 pl-2 text-[15px] font-semibold text-on-dark shadow-clay-dark forced-colors:border forced-colors:border-[CanvasText]">
+        <li className="on-dark ml-auto flex min-h-12 shrink-0 items-center gap-2 rounded-full bg-pine-deep py-2 pr-2 pl-2 md:pr-4 text-ui font-semibold text-on-dark shadow-clay-dark forced-colors:border forced-colors:border-[CanvasText]">
           <span className="grid size-8 place-items-center rounded-[10px] bg-pine-key text-mint shadow-[var(--clay-dark-key)]">
             <Icon icon={LockIcon} size={16} aria-hidden="true" />
           </span>

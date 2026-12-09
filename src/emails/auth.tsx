@@ -13,9 +13,12 @@ export function AuthCodeEmail({
 
   return (
     <Html lang="en">
-      <Head />
+      <Head>
+        <meta name="color-scheme" content="light" />
+        <meta name="supported-color-schemes" content="light" />
+      </Head>
       <Preview>{heading} on HireMentis</Preview>
-      <Body>
+      <Body style={{ backgroundColor: "#ffffff", color: "#11241d" }}>
         <Container>
           <Heading>{heading}</Heading>
           <Text>Enter this code on HireMentis within {authCodeLifetimeMinutes} minutes.</Text>
@@ -32,9 +35,12 @@ export function AuthCodeEmail({
 export function WelcomeEmail() {
   return (
     <Html lang="en">
-      <Head />
+      <Head>
+        <meta name="color-scheme" content="light" />
+        <meta name="supported-color-schemes" content="light" />
+      </Head>
       <Preview>Welcome to HireMentis</Preview>
-      <Body>
+      <Body style={{ backgroundColor: "#ffffff", color: "#11241d" }}>
         <Container>
           <Heading>Welcome to HireMentis</Heading>
           <Text>Your account is ready. Sign in to start preparing for your next role.</Text>

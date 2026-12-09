@@ -36,7 +36,13 @@ const styles = {
 /** The groove's centre line, in the 1440 × 820 board coordinate box. */
 const GROOVE = "M150 610 C 300 720, 420 510, 560 610 S 820 730, 960 590 S 1150 430, 1230 330";
 const WALKED = "M150 610 C 300 720, 420 510, 560 610";
-const AHEAD = "M560 610 S 820 730, 960 590 S 1150 430, 1230 330";
+/*
+ * The rest of GROOVE, spelled out: an S reflects the previous curve's control
+ * point, and a path that starts with S has none, so its first control point is
+ * (700 710), the mirror of (420 510) about (560 610). Without it the line leaves
+ * the groove's centre on this curve.
+ */
+const AHEAD = "M560 610 C 700 710, 820 730, 960 590 S 1150 430, 1230 330";
 
 function at(left: string, top: number, riseDelay?: number): CSSProperties {
   return {

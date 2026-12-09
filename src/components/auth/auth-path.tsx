@@ -47,10 +47,10 @@ export function AuthPath({ current }: { current: 0 | 1 }) {
     <section aria-labelledby="auth-path-title" className="mx-auto w-full max-w-[460px] min-[980px]:mx-0">
       <div className="grid grid-cols-[minmax(0,1fr)_5.5rem] items-center gap-2 sm:grid-cols-[minmax(0,1fr)_8rem] sm:gap-4">
         <div>
-          <h2 id="auth-path-title" className="text-[22px] leading-[1.2] font-bold tracking-[-0.015em] text-ink">
+          <h2 id="auth-path-title" className="text-title leading-[1.2] font-bold tracking-[-0.015em] text-ink">
             What happens next
           </h2>
-          <p className="mt-2 text-[15px] text-ink-2">
+          <p className="mt-2 text-ui text-ink-2">
             Every path starts with these three stones. The interview is the last one, and it opens only
             when you have done the work before it.
           </p>
@@ -65,13 +65,13 @@ export function AuthPath({ current }: { current: 0 | 1 }) {
             state === "done" ? "Done" : state === "current" ? "You are here" : index === 1 ? "6-digit code by email" : null;
           return (
             <StepStone key={label} index={index} state={state}>
-              <span className="text-[15px] leading-tight font-bold">{label}</span>
+              <span className="text-ui leading-tight font-bold">{label}</span>
               {index === 2 ? (
-                <Suspense fallback={<span className="text-[13px] font-medium text-ink-3">From your resume and target role</span>}>
+                <Suspense fallback={<span className="text-label font-medium text-ink-3">From your resume and target role</span>}>
                   <TargetRoleMeta />
                 </Suspense>
               ) : meta ? (
-                <span className={`text-[13px] font-medium ${state === "upcoming" ? "text-ink-3" : "text-ink-2"}`}>
+                <span className={`text-label font-medium ${state === "upcoming" ? "text-ink-3" : "text-ink-2"}`}>
                   {meta}
                 </span>
               ) : null}
@@ -83,8 +83,8 @@ export function AuthPath({ current }: { current: 0 | 1 }) {
             <Illustration name="interview-stage" loading="lazy" />
           </span>
           <span className="flex min-w-0 flex-col">
-            <span className="font-display text-lg leading-tight font-bold tracking-[-0.015em]">Module interview</span>
-            <span className="text-[14px] text-on-dark-muted">A live AI mock interview. Opens when your path is done.</span>
+            <span className="font-display text-lede leading-tight font-bold tracking-[-0.015em]">Module interview</span>
+            <span className="text-meta text-on-dark-muted">A live AI mock interview. Opens when your path is done.</span>
           </span>
         </li>
       </ol>

@@ -28,6 +28,7 @@ export function GoogleButton({ next, label = "Continue with Google" }: { next: s
   const [error, setError] = useState<string | null>(null);
 
   async function start() {
+    if (pending) return;
     setPending(true);
     setError(null);
     const { error } = await authClient.signIn.social({
@@ -47,11 +48,11 @@ export function GoogleButton({ next, label = "Continue with Google" }: { next: s
       <button
         type="button"
         onClick={start}
-        disabled={pending}
+        aria-disabled={pending || undefined}
         aria-busy={pending || undefined}
-        className="btn btn-clay min-h-14 w-full text-base"
+        className="btn btn-clay min-h-14 w-full text-body"
       >
-        {pending ? <Icon icon={Loading03Icon} className="animate-spin" aria-hidden="true" /> : <GoogleMark />}
+        {pending ? <Icon icon={Loading03Icon} className="motion-safe:animate-spin" aria-hidden="true" /> : <GoogleMark />}
         {label}
       </button>
       {error ? (

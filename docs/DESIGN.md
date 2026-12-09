@@ -28,7 +28,7 @@ colors:
   copper-ink: "#8A4708"
   coral: "#B3412E"
   line: "#C9D6CE"
-  line-strong: "#7C9188"
+  line-strong: "#6B8178"
 typography:
   display:
     fontFamily: "Bricolage Grotesque, system-ui, sans-serif"
@@ -221,13 +221,15 @@ A restrained sage family carrying one deep pine accent, plus three colours that 
 - **Clay** (#EDF3EE): raised surfaces. **Deep Well** (#DCE6DF) is for rare deep wells and groove beds.
 - **Paper** (#FFFFFF) is for reading surfaces. **Paper Margin** (#F6F9F7) is for side columns inside paper.
 - **Ink** (#11241D, 14.4:1 on clay): headings and body. **Ink 2** (#3E534A, 7.3:1): supporting text. **Ink 3** (#52665E, 5.4:1): meta and captions. Ink 3 is the lightest grey allowed for text.
-- **Line** (#C9D6CE): decorative dividers and bar tracks on paper. **Line Strong** (#7C9188): input borders and any boundary that must meet 3:1.
+- **Line** (#C9D6CE): decorative dividers and bar tracks on paper. **Line Strong** (#6B8178, 3.5:1 on ground, 3.3:1 on Deep Well): input borders and any boundary that must meet 3:1.
 - On pine, secondary text is **On-Pine Muted** (#D4F3E6, 5.5:1). On stage pine it is **On-Dark Muted** (#B6CBC2, 7.4:1), and primary text is **On Dark** (#EAF3EE).
 
 ### Named Rules
 **The One Pine Rule.** Only one element per view (per section on long pages) is pine. Two primary actions means none.
 
 **The One Job Rule.** Amber means reward, copper means gap, coral means live. Never use them for decoration or emphasis.
+
+**Pairs to avoid.** Mint text on Pine is 4.49:1 (fails AA); use On-Pine Muted. Copper (the fill) as text on the ground is 3.77:1; text uses Copper Ink. Line Strong is for boundaries, never text.
 
 **The No Purple Rule.** No purple, violet or AI-style gradient washes, anywhere. The only gradients allowed are the AI orb and progress fills, interpolated `in oklab`.
 
@@ -247,7 +249,7 @@ Load fonts with `next/font/google` (`display: "swap"`) and expose them as `--f-d
 - **Title** (700, 22px, 1.2, -0.015em): card, stone and panel titles.
 - **Body** (400, 16px, 1.6; 17–18px for marketing ledes): reading text, 52–75ch measure.
 - **Body strong** (600, 15–17px): buttons, task names, labels on stones.
-- **Label** (500–600, 13px): meta lines ("Done · +40 XP"), captions, field labels. Sentence case.
+- **Label** (500–600, 13px): meta lines ("Done · +40 XP"), captions. Field labels use 14px (`.field-label`) for legibility. Sentence case.
 - **Code** (500, 14px): code only.
 
 ### Named Rules
@@ -259,11 +261,15 @@ Load fonts with `next/font/google` (`display: "swap"`) and expose them as `--f-d
 
 Tracking: tight on display only, never below -0.04em, never on body. Minimum text size is 12px.
 
+**Type tokens (code).** `globals.css` maps the ramp to Tailwind utilities; use these, never `text-[Npx]`: `text-label` 13, `text-meta` 14 (same as `text-sm`), `text-ui` 15, `text-body` 16, `text-strong` 17, `text-lede` 18, `text-heading` 20, `text-title` 22, `text-figure` 28 (big numbers, the code field). They set no line height, so text inherits the body's 1.6 unless a `leading-*` utility says otherwise. Headlines use the shared `HEADLINE` class string in `src/components/app/app-shell.tsx`.
+
 ## Layout
 
 - **Containers:** the app's content width is 1280px max; marketing is 1200px, with the hero allowed up to 1440px. Side gutters are 24px, or 16px on phones.
 - **Spacing:** a 4px base, using 4, 8, 12, 16, 20, 24, 28, 32, 48, 64, 72 and 96. Cards pad 24–32px. Clay needs room for its shadows: **at least 16px between raised elements and 24–28px between cards**, or the shadows collide. Leave more space above a heading than below it.
-- **App shell:** a side menu and content in a flex-wrap row, with content set to `flex: 999 1 560px; min-width: 0`, so the menu stacks on phones. No sticky 100vh sidebars.
+- **App shell (`AppShell`):** content up to 1280px, the app header on top (logo, section nav, streak/level, account), one `<main>`. No sticky 100vh sidebars.
+- **Work + rail:** from 980px, app pages are two columns: the work on the left (reading text keeps its 52–75ch measure) and a 300–340px rail on the right for the overview and side actions (goal, roadmap stone, item or task facts, next/skip/report). Wide screens should never show a single narrow column with empty space beside it. On phones the rail follows the work, except where the rail holds the page's next step (the dashboard's roadmap stone comes before the profile).
+- **Dashboard:** the greeting with the stats card beside it; then "now" (today, suggested interview, latest report) and the profile sheet on the left, the goal and roadmap stone in the rail.
 - **Grids:** cards use `repeat(auto-fit, minmax(300px, 1fr))`. Equal icon-heading-text card rows are not a page structure; give each section its own composition.
 - **Breakpoint:** one main layout break at **980px**. Below it, multi-column compositions stack, the board becomes a vertical list of stones, and the nav links collapse.
 - **Must work at 360px** with no horizontal scroll.
@@ -342,6 +348,24 @@ One component for modules, tasks and gates: `state: 'done' | 'current' | 'waitin
 - **In the app:** the path is a horizontal track (Pressed, radius 44) or a vertical task list (Pressed, radius 32).
 - **Semantics:** mark the current stone `aria-current="step"`. A decorative board needs one `role="img"` and an `aria-label` that reads out the whole path. Below 980px stones become full-width rows.
 
+### Status chips
+One component (`ItemStatusChip` / `TaskStatusChip` in `src/components/learning/status-chip.tsx`) for every item and task state, so a state looks and reads the same everywhere. Each pairs colour with an icon and a word and reads "Status: …".
+
+| State | Look | Icon |
+|---|---|---|
+| Done | Mint Wash, Pine Ink | check |
+| In progress (current) | Paper with a 2px pine ring (the One Pine variant, never solid pine) | play |
+| Ready to start | Paper Margin with a Line Strong ring | arrow |
+| To do | Deep Well, Ink 2 | empty circle |
+| Locked | Deep Well, Ink 2 | lock |
+| Skipped | Deep Well, Ink 3 | skip |
+
+### Notices
+- **Error / failed:** Copper Wash, 2px copper border, Copper Ink, alert icon (`role="alert"` when it appears after an action).
+- **Heads-up** (credits used, "saving starts a new goal"): Paper Margin with a 1px Line Strong ring and Ink text. Never amber: amber is only for rewards.
+- **Good / tip:** Mint Wash with Pine Ink.
+- **Live regions:** mount the status element empty and write the message into it; a region inserted already holding its text is often not announced.
+
 ### Progress and rewards
 - **Bar:** a pressed track (height 8–14) with a pine fill. Use `role="progressbar"` with its aria values.
 - **Gap meter:** a bar with an Ink tick at the target level. The fill is copper only for a real gap, and the label says "gap".
@@ -373,9 +397,9 @@ One component for modules, tasks and gates: `state: 'done' | 'current' | 'waitin
 - **Controls:** `role="toolbar"` with dark keys (Key Pine, 52×52, radius 18). Toggles use `aria-pressed` and turn mint when on. **End interview** is the coral key, with text.
 
 ### Navigation
-- **Marketing:** a floating raised pill nav (Clay 1), sticky at 16px. It holds the logo, then the links in Ink 2 600 15px, then a **secondary** CTA ("Start free"), because the hero owns the pine button. Only link to sections that exist: until the sections after the hero are built, the only link is "Sign in". Below 980px the section links collapse; "Sign in" stays. **Signed in**, "Sign in" and "Start free" are replaced by a clay "Go to dashboard" (or "Finish setting up" before onboarding is done) and the account avatar.
-- **Account menu (`AccountMenu`):** a raised round avatar (Google photo, else initials on Mint Wash) with a small chevron. It opens a **paper** popover under it: name and email, then Dashboard and Edit profile, then Sign out. It is a native `popover` of links (navigation, not an ARIA menu), placed with CSS anchor positioning. The avatar stays pressed while the menu is open. Used in the marketing nav and the app header.
-- **App:** a top bar or side menu on the ground. The active item is a raised pill with `aria-current="page"`; the others are plain Ink 2 text.
+- **Marketing:** a floating raised pill nav (Clay 1), sticky at 16px. The bar is the only clay: everything inside it is flat, never raised clay on raised clay. It holds the logo, then links in Ink 2 600 15px (Ground wash on hover), then the call to action as a flat Mint Wash pill with Pine Ink ("Start free"), because the hero owns the pine button. Only link to sections that exist: until the sections after the hero are built, the only signed-out link is "Sign in". **Signed in** (onboarded): the app sections Roadmap and Interviews beside the logo (from 980px), the streak and level pills flat on the right (streak from 640px, level from 1024px; status, not links), the Mint Wash "Go to dashboard" (or "Finish setting up" before onboarding is done), and the account avatar with a flat trigger.
+- **Account menu (`AccountMenu`):** a raised round avatar (Google photo, else initials on Mint Wash) with a small chevron; inside a raised surface (the marketing nav) the trigger is flat and takes a Ground wash on hover (`flat`). It opens a **paper** popover under it: name and email, then Dashboard and Edit profile, then Sign out. It is a native `popover` of links (navigation, not an ARIA menu), placed with CSS anchor positioning. The avatar stays pressed while the menu is open. Used in the marketing nav and the app header.
+- **App (`AppHeader` + `AppNav`):** a top bar on the ground: logo, then the sections (Dashboard, Roadmap, Interviews), then the streak and level pills (earned status, not a link; they read "Your progress: …") and the account avatar. The sections sit in one pressed groove (the input-well material, a lighter press). The current section is a small raised segment with `aria-current="page"`; the others are Ink 2 text that darkens on hover, with no lift and no background, so the nav never reads as a row of buttons. 40px segments in a 48px groove, matching `.btn-clay`'s height. Below 980px the groove takes its own row under the logo at full width, and the three segments share it equally (fits 320px without scrolling).
 
 ### Auth pages (sign-up, verify email, sign-in, reset password)
 Built in `src/app/(auth)/`; shared pieces in `src/components/auth/`. Auth is an Operate surface: precise and quiet.
@@ -384,7 +408,7 @@ Built in `src/app/(auth)/`; shared pieces in `src/components/auth/`. Auth is an 
 - **The path aside (`AuthPath`):** "What happens next": three stones (Create your account, Verify your email, Build your path) in a pressed groove, ending at a small locked stage ("Module interview"). Because the page's pine belongs to its submit button, **the current stone is raised clay with a 2px pine outline**, not solid pine. This is the One Pine variant for any view whose pine is already taken. The "Build your path" meta shows the role typed in the hero (`?role=`).
 - **Order:** Google first as a full-width **secondary** clay button ("Continue with Google" / "Sign up with Google"), shown only when both Google keys are set. Then an "or with email" divider in Line, then the fields, then the full-width pine submit, then the switch link ("Already have an account? Sign in").
 - **Fields:** visible labels; placeholders are examples. Password fields have a show/hide key (44px, `aria-pressed`) inside the well, and new passwords show the 12-character rule as a hint before any error.
-- **Code entry:** one field, not six boxes. Use `inputMode="numeric"`, `autocomplete="one-time-code"`, 28px Onest 700, tabular numerals, 0.35em tracking, centred and with no placeholder. A pasted 6-digit code submits itself. Resend has a 30s cooldown shown as "send a new code in 24s" in a polite live region.
+- **Code entry:** one field, not six boxes. Use `inputMode="numeric"`, `autocomplete="one-time-code"`, 28px Onest 700, tabular numerals, 0.35em tracking, centred and with no placeholder. A pasted 6-digit code submits itself. Resend has a 30s cooldown shown as "send a new code in 24s". The countdown itself is **not** a live region (it would speak every second); a separate status says "You can send a new code now" once.
 - **Messages:** form-level errors are a Copper Wash block with a 2px copper border, an alert icon and `role="alert"`. Confirmations ("Email verified. Sign in to…") are a Mint Wash block with `role="status"`. Field errors follow the Inputs rule. Every error names the fix ("Use at least 12 characters. You have 9.").
 - **Pending:** the submit stays pine but turns pressed (`aria-busy`), with a spinning loader and a verb ("Creating your account…"). Plain disabled buttons go pressed-in on ground.
 - **Redirects:** `next` is honoured only for same-origin paths (`safeNext`). The default after sign-in is `/dashboard`.
@@ -397,13 +421,16 @@ Built in `src/app/onboarding/`; shared pieces in `src/components/onboarding/`. A
 - **Choice cards** ("Which fits you best?"): radio cards are pressed when unselected, and raised with a pine outline and a check when selected.
 - **Resume import:** one pressed well (radius 32) holds every state: idle (a drop target, with "Upload a resume" as the pine), uploading and reading (a looping illustration with a polite status line), done (moves on to review by itself after a beat), and failed (an illustration, a copper notice, then "Fill it in by hand" as the pine and "Try another file"). Every state offers typing by hand.
 - **Review:** the profile is one **paper** sheet, because it is long text. Sections are split by Line rules, not cards. Actions on paper are flat pine-ink text buttons, never raised clay. Each entry is a summary line with Edit and Remove, and opens to its fields when new, edited or invalid. Dates use a month select plus a year field, not `type="month"`. Save sits in a sticky bar on the ground below the sheet.
-- **Target role search box (`RoleCombobox`):** used on the landing hero and in About you. It is an editable ARIA combobox on a pressed well with a leading search icon. When empty, it opens a **paper** list of popular roles grouped under "Popular in tech" and "Other fields" (`src/modules/onboarding/roles.ts`). Typing filters the list, including other names for each role ("sde", "ml"). The last option, "Use "…" as my role", lets people keep any role. The highlighted option is Mint Wash. A role picked from the list shows a pine check. The hint sits above the box so the list never covers it.
+- **Target role search box (`RoleCombobox`):** used on the landing hero and in About you. It is an editable ARIA combobox on a pressed well with a leading search icon. When empty, it opens a **paper** list of popular roles grouped under "Popular in tech" and "Other fields" (`src/modules/onboarding/roles.ts`). Typing filters the list, including other names for each role ("sde", "ml"). The last option, "Use "…" as my role", lets people keep any role. The highlighted option is Mint Wash **plus a 2px inset pine ring**, because the wash alone is 1.25:1 against paper and is the only sign of keyboard focus. A role picked from the list shows a pine check. The hint sits above the box so the list never covers it.
 - **Step path links:** every step that can be opened is a link, wherever you are: finished steps (pine check) and the next step to do (raised, numbered, pressed number well). Steps beyond that are flat Ink 3 and read "(not yet)" to screen readers. A finished step you return to keeps its check while it is the current stone.
 - **Editing later:** once onboarding is done, the same three steps edit the profile, and every stone is open. A "Back to dashboard" link sits beside the logo. About you offers "Save and continue" (pine, on to the resume step) and "Save and go to dashboard" (clay). The resume step becomes "Update from a newer resume", with "Skip to review" instead of "Fill it in by hand". A new upload opens Review filled from that resume ("Check your new resume"), which says that saving replaces the current profile. Review's "Save changes" returns to the dashboard.
 - **Unsaved changes (`UnsavedChangesGuard`):** About you and Review ask before leaving with edits not yet saved. A same-site link (step stones, "Back to …", the logo) opens a modal paper `<dialog>`, "Leave without saving?". "Keep editing" is the focused pine, and "Leave without saving" is clay. Esc keeps editing. Reloading or closing the tab uses the browser's own prompt. Review opened with a new resume while editing counts as unsaved before any edit. Saving never asks.
 
 ### Dashboard profile summary
-Until the path exists (Phase 3), the dashboard shows what onboarding saved, so people can see it is kept. On the left is a clay **Aiming for** card: the role as a headline, then flat label–value rows for status, location and experience, then an edit link. Below it sits the locked **Your path** stone in dark stage clay. On the right, the profile is one **paper** sheet that reads like a résumé, with sections split by Line rules. Each entry gets one summary line and its dates in Ink 3. Empty sections offer a flat "Add …" link to that section of Review. If every section is empty, the sheet shows the `empty-fill-by-hand` illustration with a single "Add to my profile" link. The view has no pine button: the next real action (building the path) is not ready yet.
+Until the path exists (Phase 3), the dashboard shows what onboarding saved, so people can see it is kept. In the right rail is a clay **Aiming for** card: the role is the card's heading (screen readers hear "Aiming for: …"; no label above it), a short line saying what it is, then flat label–value rows, then an edit link. Below it sits the **Your path** stone in dark stage clay. In the left column, under what to do now, the profile is one **paper** sheet that reads like a résumé, with sections split by Line rules. Each entry gets one summary line and its dates in Ink 3. Empty sections offer a flat "Add …" link to that section of Review. If every section is empty, the sheet shows the `empty-fill-by-hand` illustration with a single "Add to my profile" link. Before a roadmap exists the view has no pine button. Once one is active, the Today card's "Open this item" is the view's one pine.
+
+### Error pages
+`not-found.tsx`, `error.tsx` and `global-error.tsx` share `ErrorScene` (`src/components/app/error-scene.tsx`): the logo, then the headline, one or two calm sentences and the way back (pine "Go to my dashboard" or "Try again", plus a quiet link), with the state's illustration (`page-not-found`, `page-error`) on the right from 980px and small above the text on phones. The error page shows the server digest as an "Error reference", never the error message.
 
 ### Illustrations
 - Generated clay illustrations and loops come from the briefs in `docs/assets/` (style rules in `docs/assets/README.md`). They are always decorative (`alt=""`); the text next to them carries the meaning.
@@ -477,7 +504,8 @@ The designs use labelled placeholders until these arrive. Deliver SVG for anythi
 
 1. **Logo:** delivered (2026-12-03). The wordmark, an inverse version and the 40×40 nav icon are in `public/brand/`, and the favicon set is in `src/app/`.
 2. **The AI interviewer:** clay-character video loops (listening and two speaking takes) with posters. See [assets/interviewer.md](assets/interviewer.md). The mint orb stays only in marketing art, such as the landing page's interview stage.
-3. **Clay stones and icons:** a set of about 12 object icons for path stones and module wells (resume, skill map, target, path, interview, report, database, API, system design, behavioural, streak, lock), drawn in the clay style and lit top-left. Hugeicons stays the fallback.
+3. **App states** (dashboard, roadmap, learning, error pages): delivered 2026-12-09, see [assets/app-states.md](assets/app-states.md).
+4. **Clay stones and icons:** a set of about 12 object icons for path stones and module wells (resume, skill map, target, path, interview, report, database, API, system design, behavioural, streak, lock), drawn in the clay style and lit top-left. Hugeicons stays the fallback.
 4. **Badge coins:** earned and unearned faces for the first badge set (first module, 7-day streak, first interview, first report, level-ups).
 5. **The landing hero board:** an optional rendered clay board (groove plus stones) at 1440×820, with transparent areas where live stones and the stage sit on top. Without it, the coded SVG board is the design.
 6. **Social/OG image:** 1200×630, showing the board and the tagline.

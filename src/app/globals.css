@@ -32,7 +32,8 @@
   --copper-ink: #8a4708;
   --coral: #b3412e;
   --line: #c9d6ce;
-  --line-strong: #7c9188;
+  /* 3.46:1 on ground, 3.26:1 on sunken: input borders must meet 3:1 (WCAG 1.4.11). */
+  --line-strong: #6b8178;
 
   /* One light source: highlight top-left, shadow bottom-right. */
   --clay-1: 6px 6px 14px rgb(74 104 90 / 0.22), -6px -6px 14px rgb(255 255 255 / 0.9),
@@ -83,6 +84,21 @@
   --color-coral: var(--coral);
   --color-line: var(--line);
   --color-line-strong: var(--line-strong);
+
+  /*
+   * Type ramp (DESIGN.md › Typography › Hierarchy). Use these, never text-[Npx].
+   * No line-heights here on purpose: text inherits the body's 1.6 unless a
+   * leading-* utility says otherwise.
+   */
+  --text-label: 13px;
+  --text-meta: 14px;
+  --text-ui: 15px;
+  --text-body: 16px;
+  --text-strong: 17px;
+  --text-lede: 18px;
+  --text-heading: 20px;
+  --text-title: 22px;
+  --text-figure: 28px;
 
   --font-display: var(--f-display), system-ui, sans-serif;
   --font-sans: var(--f-body), system-ui, sans-serif;
@@ -227,6 +243,24 @@
     box-shadow: var(--clay-press);
     translate: 0 1px;
     transition-duration: 120ms;
+  }
+
+  /* Raised clay on dark clay: the light source's white highlight would bloom
+     into a glow there, so the button casts a plain dark shadow instead and
+     keeps a thin top highlight for its edge. Same lift and press. */
+  .on-dark .btn-clay {
+    box-shadow: 0 6px 14px rgb(0 0 0 / 0.3), inset 0 1px 0 rgb(255 255 255 / 0.7);
+  }
+
+  @media (hover: hover) {
+    .on-dark .btn-clay:hover:not(:disabled, [aria-busy="true"]) {
+      box-shadow: 0 9px 18px rgb(0 0 0 / 0.34), inset 0 1px 0 rgb(255 255 255 / 0.7);
+    }
+  }
+
+  .on-dark .btn-clay:active:not(:disabled),
+  .on-dark .btn-clay[aria-busy="true"] {
+    box-shadow: inset 2px 2px 5px rgb(17 36 29 / 0.3);
   }
 
   /* The same lift for other small raised things you can press: progress

@@ -53,7 +53,7 @@ async function HeaderNav() {
       <div className="flex items-center gap-x-6 gap-y-2">
         <Logo height={28} collapse />
         {editing ? (
-          <Link href="/dashboard" className="quiet-link inline-flex min-h-11 items-center gap-1.5 text-[15px]">
+          <Link href="/dashboard" className="quiet-link inline-flex min-h-11 items-center gap-1.5 text-ui">
             <Icon icon={ArrowLeft02Icon} size={18} aria-hidden="true" />
             Back to dashboard
           </Link>

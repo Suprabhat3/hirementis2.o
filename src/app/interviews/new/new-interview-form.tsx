@@ -1,7 +1,9 @@
 "use client";
 
+import { AlertCircleIcon } from "@hugeicons/core-free-icons";
 import { useActionState, useState } from "react";
 
+import { Icon } from "@/components/ui/icon";
 import { createInterview } from "@/modules/interviews/actions";
 import { INTERVIEW_TYPES, interviewTypeLabel, type InterviewLength, type PracticeType } from "@/modules/interviews/config";
 
@@ -86,7 +88,12 @@ export function NewInterviewForm({ topics, selectedItem, lengths, presetType, pr
           </label>
         ))}
       </fieldset>
-      {state?.error ? <p role="alert" className="text-coral">{state.error}</p> : null}
+      {state?.error ? (
+        <p role="alert" className="flex items-start gap-2 text-copper-ink">
+          <Icon icon={AlertCircleIcon} size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
+          {state.error}
+        </p>
+      ) : null}
       <button type="submit" className="btn btn-pine" disabled={pending}>{pending ? "Reserving…" : "Prepare interview"}</button>
     </form>
   );

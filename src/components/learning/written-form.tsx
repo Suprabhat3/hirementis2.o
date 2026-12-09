@@ -5,7 +5,7 @@ import { useActionState, useEffect, useId, useRef, useState, type ReactNode } fr
 import { GRADING } from "@/modules/learning/config";
 import type { GradeFeedback, LearningActionState } from "@/modules/learning/types";
 
-import { XpToast } from "@/components/gamification/xp-toast";
+import { awardSentence, XpToast } from "@/components/gamification/xp-toast";
 
 import { ActionMessage } from "./action-form";
 import { GradePanel } from "./grade-panel";
@@ -24,6 +24,7 @@ export function WrittenForm({ action, lastGrade, canSubmit, writeUp = false, chi
   const max = writeUp ? GRADING.projectWriteUpMaxChars : GRADING.writtenMaxChars;
   const feedback = state.feedback ?? lastGrade;
   const resultHeading = useRef<HTMLHeadingElement>(null);
+  const award = state.award && state.feedback ? state.award : undefined;
 
   useEffect(() => {
     if (state.feedback) resultHeading.current?.focus();
@@ -48,7 +49,7 @@ export function WrittenForm({ action, lastGrade, canSubmit, writeUp = false, chi
               value={answer}
               onChange={(event) => setAnswer(event.target.value)}
             />
-            <p id={countId} className="text-right text-sm text-ink-2 tabular-nums">
+            <p id={countId} className="text-right text-meta text-ink-2 tabular-nums">
               {answer.length.toLocaleString("en-US")} of {max.toLocaleString("en-US")} characters
             </p>
           </div>
@@ -58,11 +59,9 @@ export function WrittenForm({ action, lastGrade, canSubmit, writeUp = false, chi
           {pending ? "Reviewing…" : writeUp ? "Submit project" : "Submit for review"}
         </button>
       </form> : null}
-      <p role="status" className="sr-only">
-        {feedback ? `Review ready. ${feedback.passed ? "Passed." : "Review failed."} Score: ${Math.round(feedback.score * 10)} out of 10.` : ""}
-      </p>
-      {feedback ? <GradePanel feedback={feedback} headingRef={resultHeading} /> : null}
-      {state.award && state.feedback ? <XpToast award={state.award} /> : null}
+      {/* Focus moves to the result heading, which reads the score and the XP. */}
+      {feedback ? <GradePanel feedback={feedback} headingRef={resultHeading} awardText={award ? awardSentence(award) : undefined} /> : null}
+      {award ? <XpToast award={award} /> : null}
     </>
   );
 }

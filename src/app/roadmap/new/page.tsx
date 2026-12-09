@@ -3,9 +3,10 @@ import { headers } from "next/headers";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { Alert02Icon, ArrowLeft02Icon, ArrowRight02Icon, PencilEdit02Icon } from "@hugeicons/core-free-icons";
+import { Alert02Icon, ArrowRight02Icon } from "@hugeicons/core-free-icons";
 
-import { AppHeader } from "@/components/app/app-header";
+import { AppShell, BackLink, HEADLINE } from "@/components/app/app-shell";
+import { EditLink } from "@/components/ui/flat-action";
 import { FormFallback } from "@/components/auth/auth-shell";
 import { Icon } from "@/components/ui/icon";
 import { getDatabase } from "@/lib/db";
@@ -31,32 +32,26 @@ type Props = { searchParams: Promise<{ from?: string | string[] }> };
  */
 export default function CreateRoadmapPage({ searchParams }: Props) {
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-[1120px] flex-col px-4 sm:px-6">
-      <AppHeader />
-      <main className="flex flex-1 flex-col pt-8 pb-20 sm:pt-10">
-        <Link href="/dashboard" className="quiet-link inline-flex min-h-11 items-center gap-1.5 self-start text-[15px]">
-          <Icon icon={ArrowLeft02Icon} size={18} aria-hidden="true" />
-          Back to dashboard
-        </Link>
-        <h1 className="mt-6 text-[clamp(2rem,4vw,3rem)] leading-[1.02] font-bold tracking-[-0.03em] text-ink">
-          Create my roadmap
-        </h1>
-        <p className="mt-3 max-w-[60ch] text-[17px] text-ink-2">
-          Tell us what you’re preparing for and how much time you have. Your roadmap is planned from this and your profile,
-          so it starts where you are, not at lesson one. Have a job post in mind? Paste it, and the roadmap is built for
-          that job.
-        </p>
-        <Suspense fallback={<PageFallback />}>
-          <CreateRoadmap searchParams={searchParams} />
-        </Suspense>
-      </main>
-    </div>
+    <AppShell>
+      <BackLink href="/dashboard">Back to dashboard</BackLink>
+      <h1 className={`mt-6 ${HEADLINE}`}>
+        Create my roadmap
+      </h1>
+      <p className="mt-3 max-w-[60ch] text-strong text-ink-2">
+        Tell us what you’re preparing for and how much time you have. Your roadmap is planned from this and your profile,
+        so it starts where you are, not at lesson one. Have a job post in mind? Paste it, and the roadmap is built for
+        that job.
+      </p>
+      <Suspense fallback={<PageFallback />}>
+        <CreateRoadmap searchParams={searchParams} />
+      </Suspense>
+    </AppShell>
   );
 }
 
 function PageFallback() {
   return (
-    <div className="mt-10 grid items-start gap-10 lg:grid-cols-[minmax(0,560px)_minmax(0,1fr)] lg:gap-14">
+    <div className="mt-10 grid items-start gap-10 min-[980px]:grid-cols-[minmax(0,560px)_minmax(0,1fr)] min-[980px]:gap-14">
       <FormFallback rows={4} />
       <div aria-hidden="true" className="h-64 rounded-card bg-sunken" />
     </div>
@@ -97,7 +92,7 @@ async function CreateRoadmap({ searchParams }: Props) {
   const editingJob = editable?.type === "JOB_DESCRIPTION";
 
   return (
-    <div className="mt-10 grid items-start gap-10 lg:grid-cols-[minmax(0,560px)_minmax(0,1fr)] lg:gap-14">
+    <div className="mt-10 grid items-start gap-10 min-[980px]:grid-cols-[minmax(0,560px)_minmax(0,1fr)] min-[980px]:gap-14">
       {goal?.planning ? (
         <StillPlanning />
       ) : (
@@ -156,8 +151,8 @@ function SourceSwitch({ source }: { source: "role" | "job" }) {
               current ? "bg-raised shadow-clay-1" : "hover:bg-raised/60"
             }`}
           >
-            <span className={`text-[16px] font-bold ${current ? "text-ink" : "text-ink-2"}`}>{option.label}</span>
-            <span className="text-[14px] leading-snug text-ink-3">{option.detail}</span>
+            <span className={`text-body font-bold ${current ? "text-ink" : "text-ink-2"}`}>{option.label}</span>
+            <span className="text-meta leading-snug text-ink-3">{option.detail}</span>
           </Link>
         );
       })}
@@ -169,10 +164,10 @@ function SourceSwitch({ source }: { source: "role" | "job" }) {
 function StillPlanning() {
   return (
     <section aria-labelledby="still-planning" className="flex flex-col items-start gap-4">
-      <h2 id="still-planning" className="text-[20px] leading-tight font-bold text-ink">
+      <h2 id="still-planning" className="text-heading leading-tight font-bold text-ink">
         Your roadmap is still being planned
       </h2>
-      <p className="max-w-[60ch] text-[16px] leading-relaxed text-ink-2">
+      <p className="max-w-[60ch] text-body leading-relaxed text-ink-2">
         You can change your goal once it’s ready. Planning usually takes a minute or two.
       </p>
       <Link href="/roadmap" className="btn btn-pine">
@@ -186,7 +181,7 @@ function StillPlanning() {
 /** Saving here starts a new goal; say what happens to the current roadmap before they do. */
 function NewGoalNotice({ targetRole, nextCreditOn }: { targetRole: string; nextCreditOn: string | null }) {
   return (
-    <div className="flex items-start gap-3 rounded-well bg-amber-wash px-4 py-3 text-[15px] leading-snug text-amber-ink">
+    <div className="flex items-start gap-3 rounded-well bg-paper-tint px-4 py-3 text-ui leading-snug text-ink ring-1 ring-line-strong ring-inset">
       <Icon icon={Alert02Icon} className="mt-0.5 shrink-0" aria-hidden="true" />
       <div>
         <p className="font-semibold">Saving starts a new goal.</p>
@@ -213,30 +208,30 @@ function CreditsCard({ balance, timeZone }: { balance: CreditBalance; timeZone: 
       aria-labelledby="credits-title"
       className="rounded-card bg-raised p-6 shadow-clay-2 sm:p-7 forced-colors:border forced-colors:border-[CanvasText]"
     >
-      <h2 id="credits-title" className="text-[18px] leading-tight font-bold text-ink">
+      <h2 id="credits-title" className="text-lede leading-tight font-bold text-ink">
         Your credits
       </h2>
-      <p className="mt-1 text-[15px] text-ink-2">They renew every 30 days. Unused ones don’t carry over.</p>
+      <p className="mt-1 text-ui text-ink-2">They renew every 30 days. Unused ones don’t carry over.</p>
       <dl className="mt-5 flex flex-col">
         {rows.map((row) => (
           <div key={row.term} className="flex items-baseline justify-between gap-4 border-t border-line py-3">
-            <dt className="text-[15px] text-ink-2">{row.term}</dt>
-            <dd className="text-right text-[15px] font-semibold text-ink tabular-nums">
+            <dt className="text-ui text-ink-2">{row.term}</dt>
+            <dd className="text-right text-ui font-semibold text-ink tabular-nums">
               {row.count.left} of {row.count.limit} left
             </dd>
           </div>
         ))}
         <div className="flex items-baseline justify-between gap-4 border-t border-line py-3">
-          <dt className="text-[15px] text-ink-2">Renews on</dt>
-          <dd className="text-right text-[15px] font-semibold text-ink tabular-nums">{resets}</dd>
+          <dt className="text-ui text-ink-2">Renews on</dt>
+          <dd className="text-right text-ui font-semibold text-ink tabular-nums">{resets}</dd>
         </div>
       </dl>
       {outOfRoadmaps ? (
-        <p className="mt-2 rounded-well bg-amber-wash px-4 py-3 text-[15px] leading-snug text-amber-ink">
+        <p className="mt-2 rounded-well bg-paper-tint px-4 py-3 text-ui leading-snug text-ink ring-1 ring-line-strong ring-inset">
           You’ve used your roadmap credit for now. You’ll get another on {resets}. You can still save your goal and answer the quick questions today.
         </p>
       ) : (
-        <p className="mt-2 text-[15px] leading-snug text-ink-2">
+        <p className="mt-2 text-ui leading-snug text-ink-2">
           Saving your goal and answering the quick questions are free. Creating the roadmap uses 1 roadmap credit, and so does rebuilding it later.
         </p>
       )}
@@ -264,10 +259,10 @@ function ProfileBasis({ profile }: { profile: Basis }) {
 
   return (
     <section aria-labelledby="basis-title" className="px-1">
-      <h2 id="basis-title" className="text-[18px] leading-tight font-bold text-ink">
+      <h2 id="basis-title" className="text-lede leading-tight font-bold text-ink">
         Planned from your profile
       </h2>
-      <p className="mt-1 text-[15px] text-ink-2">
+      <p className="mt-1 text-ui text-ink-2">
         {profile?.headline ? <span className="font-semibold text-ink">{profile.headline}. </span> : null}
         {thin
           ? "Your profile is thin, so the roadmap will lean on your goal and a few quick questions. Adding more makes it sharper."
@@ -276,21 +271,15 @@ function ProfileBasis({ profile }: { profile: Basis }) {
       <dl className="mt-4 flex flex-col">
         {facts.map((fact) => (
           <div key={fact.term} className="flex items-baseline justify-between gap-4 border-t border-line py-2.5">
-            <dt className="text-[15px] text-ink-2">{fact.term}</dt>
-            <dd className={`text-right text-[15px] tabular-nums ${fact.empty ? "text-ink-3" : "font-semibold text-ink"}`}>
+            <dt className="text-ui text-ink-2">{fact.term}</dt>
+            <dd className={`text-right text-ui tabular-nums ${fact.empty ? "text-ink-3" : "font-semibold text-ink"}`}>
               {fact.empty ? "None yet" : fact.value}
             </dd>
           </div>
         ))}
       </dl>
       <div className="mt-1 border-t border-line pt-2">
-        <Link
-          href="/onboarding/review"
-          className="-mx-3 inline-flex min-h-11 items-center gap-2 rounded-chip px-3 text-[15px] font-semibold text-pine-ink transition-colors hover:bg-mint-wash"
-        >
-          <Icon icon={PencilEdit02Icon} size={18} aria-hidden="true" />
-          Edit profile
-        </Link>
+        <EditLink href="/onboarding/review">Edit profile</EditLink>
       </div>
     </section>
   );

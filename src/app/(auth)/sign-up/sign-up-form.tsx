@@ -38,6 +38,7 @@ export function SignUpForm({ googleEnabled }: { googleEnabled: boolean }) {
   const [pending, setPending] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
   const redirecting = useRedirectIfSignedIn(next);
+  const signInHref = authHref("/sign-in", { next });
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -90,7 +91,7 @@ export function SignUpForm({ googleEnabled }: { googleEnabled: boolean }) {
           <FormNotice tone="error">
             {formError.message}{" "}
             {formError.existing ? (
-              <Link className="quiet-link text-copper-ink" href={authHref("/sign-in", { next })}>
+              <Link className="quiet-link text-copper-ink" href={signInHref}>
                 Go to sign in
               </Link>
             ) : null}
@@ -101,6 +102,7 @@ export function SignUpForm({ googleEnabled }: { googleEnabled: boolean }) {
           name="name"
           label="Your name"
           autoComplete="name"
+          aria-required="true"
           placeholder="e.g. Priya Sharma"
           error={errors.name}
           maxLength={120}
@@ -114,6 +116,7 @@ export function SignUpForm({ googleEnabled }: { googleEnabled: boolean }) {
           inputMode="email"
           spellCheck={false}
           placeholder="name@example.com"
+          aria-required="true"
           error={errors.email}
         />
         <PasswordField
@@ -121,6 +124,7 @@ export function SignUpForm({ googleEnabled }: { googleEnabled: boolean }) {
           name="password"
           label="Password"
           autoComplete="new-password"
+          aria-required="true"
           minLength={PASSWORD_MIN_LENGTH}
           hint={`At least ${PASSWORD_MIN_LENGTH} characters. A short sentence works well.`}
           error={errors.password}
@@ -130,9 +134,9 @@ export function SignUpForm({ googleEnabled }: { googleEnabled: boolean }) {
         </SubmitButton>
       </form>
 
-      <p className="text-[15px] text-ink-2">
+      <p className="text-ui text-ink-2">
         Already have an account?{" "}
-        <Link className="quiet-link" href={authHref("/sign-in", { next: params.get("next") })}>
+        <Link className="quiet-link" href={signInHref}>
           Sign in
         </Link>
       </p>

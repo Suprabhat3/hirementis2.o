@@ -20,23 +20,23 @@ export function JobSummary({ job, className = "" }: { job: ParsedJob; className?
   return (
     <div className={`flex flex-col gap-4 ${className}`}>
       <div>
-        <p className="text-sm font-semibold text-pine-ink">
+        <p className="text-meta font-semibold text-pine-ink">
           From your job description{job.seniority ? ` · ${SENIORITY_LABEL[job.seniority]}` : ""}
         </p>
-        <p className="mt-1 text-[15px] leading-relaxed text-ink-2">{job.summary}</p>
+        <p className="mt-1 text-ui leading-relaxed text-ink-2">{job.summary}</p>
       </div>
       <div className="flex flex-col gap-3">
         {groups.map((group) => (
           <div key={group.importance}>
-            <h3 className="text-sm font-semibold text-ink">{IMPORTANCE_LABEL[group.importance]}</h3>
+            <h3 className="text-meta font-semibold text-ink">{IMPORTANCE_LABEL[group.importance]}</h3>
             <ul className="mt-1.5 flex flex-wrap gap-1.5" aria-label={`${IMPORTANCE_LABEL[group.importance]} skills`}>
               {group.skills.map((skill) => (
                 <li
                   key={skill.name}
-                  title={skill.detail}
-                  className={`rounded-chip px-2.5 py-1 text-sm wrap-anywhere forced-colors:border forced-colors:border-[CanvasText] ${chip[group.importance]}`}
+                  className={`flex max-w-full flex-col rounded-chip px-2.5 py-1 text-meta wrap-anywhere forced-colors:border forced-colors:border-[CanvasText] ${chip[group.importance]}`}
                 >
                   {skill.name}
+                  {skill.detail ? <span className="text-label leading-snug font-normal text-ink-3">{skill.detail}</span> : null}
                 </li>
               ))}
             </ul>

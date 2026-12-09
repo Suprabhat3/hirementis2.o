@@ -397,7 +397,7 @@
       "line-strong": {
         "role": "neutral",
         "displayName": "Line Strong",
-        "canonical": "#7C9188",
+        "canonical": "#6B8178",
         "tonalRamp": [
           "#060D0A",
           "#1D2823",
@@ -558,7 +558,7 @@
       "refersTo": "input",
       "description": "Pressed well, real Line Strong border, visible label.",
       "html": "<label class=\"ds-field\">Your target role<input placeholder=\"e.g. Backend developer\"></label>",
-      "css": ".ds-field{display:flex;flex-direction:column;gap:6px;font:600 14px Onest,system-ui,sans-serif;color:#3E534A}.ds-field input{min-height:56px;padding:0 18px;border-radius:16px;border:1px solid #7C9188;background:#E4ECE6;color:#11241D;font:500 17px Onest,system-ui,sans-serif;box-shadow:inset 6px 6px 12px rgba(74,104,90,.18),inset -6px -6px 12px rgba(255,255,255,.85);caret-color:#0E6B56}.ds-field input::placeholder{color:#52665E}.ds-field input:focus-visible{outline:3px solid #0E6B56;outline-offset:3px}"
+      "css": ".ds-field{display:flex;flex-direction:column;gap:6px;font:600 14px Onest,system-ui,sans-serif;color:#3E534A}.ds-field input{min-height:56px;padding:0 18px;border-radius:16px;border:1px solid #6B8178;background:#E4ECE6;color:#11241D;font:500 17px Onest,system-ui,sans-serif;box-shadow:inset 6px 6px 12px rgba(74,104,90,.18),inset -6px -6px 12px rgba(255,255,255,.85);caret-color:#0E6B56}.ds-field input::placeholder{color:#52665E}.ds-field input:focus-visible{outline:3px solid #0E6B56;outline-offset:3px}"
     },
     {
       "name": "Nav Pill",

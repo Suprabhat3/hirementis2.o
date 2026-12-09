@@ -8,7 +8,7 @@
   margin: auto;
   padding: 28px;
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: var(--radius-paper);
   background: var(--paper);
   box-shadow: var(--paper-shadow);
   color: var(--ink);
@@ -21,7 +21,8 @@
 .hm-rebuild-dialog::backdrop {
   overflow: hidden;
   overscroll-behavior: contain;
-  background: rgb(17 36 29 / 0.32);
+  /* Same dim as the report-a-problem dialog (bg-ink/35). */
+  background: color-mix(in oklab, var(--ink) 35%, transparent);
 }
 
 @media (prefers-reduced-motion: no-preference) {

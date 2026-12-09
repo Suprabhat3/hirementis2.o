@@ -63,6 +63,34 @@ export function ResumeImport({ available, editing = false }: { available: boolea
     undefined,
   );
   const skipLabel = editing ? "Skip to review" : "Fill it in by hand";
+  const fileRef = useRef<HTMLInputElement>(null);
+  const retryRef = useRef<HTMLButtonElement>(null);
+  const firstPhase = useRef(true);
+
+  // Each phase swaps out the control that had focus (the file input, "Try
+  // another file"), so put focus somewhere useful instead of on the page body.
+  // Not on first render: an unavailable import shouldn't grab focus on load.
+  useEffect(() => {
+    if (firstPhase.current) {
+      firstPhase.current = false;
+      return;
+    }
+    if (phase.name === "failed") retryRef.current?.focus();
+    else if (phase.name === "idle") fileRef.current?.focus();
+    else if (phase.name === "done") continueRef.current?.querySelector("button")?.focus();
+  }, [phase.name]);
+
+  // One live region, always mounted, so every change of phase is read out.
+  const statusText =
+    phase.name === "uploading"
+      ? "Uploading your resume…"
+      : phase.name === "reading"
+        ? "Reading your resume…"
+        : phase.name === "done"
+          ? "Got it. Your details are ready to check. Taking you there…"
+          : phase.name === "failed"
+            ? phase.message
+            : "";
 
   // Poll the parse status while reading.
   useEffect(() => {
@@ -132,7 +160,15 @@ export function ResumeImport({ available, editing = false }: { available: boolea
           {skipLabel}
         </SubmitButton>
       ) : (
-        <button type="submit" className="btn btn-clay w-full sm:w-auto" disabled={continuing} aria-busy={continuing || undefined}>
+        <button
+          type="submit"
+          className="btn btn-clay w-full sm:w-auto"
+          aria-disabled={continuing || undefined}
+          aria-busy={continuing || undefined}
+          onClick={(event) => {
+            if (continuing) event.preventDefault();
+          }}
+        >
           {continuing ? "Opening…" : skipLabel}
         </button>
       )}
@@ -141,6 +177,9 @@ export function ResumeImport({ available, editing = false }: { available: boolea
 
   return (
     <div className="flex flex-col gap-6">
+      <p role="status" className="sr-only">
+        {statusText}
+      </p>
       {/* The pressed well everything happens in. It is a drop target when idle. */}
       <div
         onDragOver={(event) => {
@@ -158,10 +197,11 @@ export function ResumeImport({ available, editing = false }: { available: boolea
           <>
             <Illustration name="import-idle" className="max-w-[280px]" />
             <div className="flex flex-col gap-1">
-              <p className="font-display text-[22px] leading-tight font-bold tracking-[-0.015em] text-ink">Drop your resume here</p>
-              <p className="text-[15px] text-ink-2">PDF or Word (.docx), up to 4 MB.</p>
+              <p className="font-display text-title leading-tight font-bold tracking-[-0.015em] text-ink">Drop your resume here</p>
+              <p className="text-ui text-ink-2">PDF or Word (.docx), up to 4 MB.</p>
             </div>
             <input
+              ref={fileRef}
               id={inputId}
               type="file"
               accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
@@ -182,11 +222,11 @@ export function ResumeImport({ available, editing = false }: { available: boolea
         {phase.name === "uploading" || phase.name === "reading" ? (
           <>
             <Illustration name="import-reading" className="max-w-[280px]" />
-            <div className="flex flex-col gap-1" role="status">
-              <p className="font-display text-[22px] leading-tight font-bold tracking-[-0.015em] text-ink">
+            <div className="flex flex-col gap-1">
+              <p className="font-display text-title leading-tight font-bold tracking-[-0.015em] text-ink">
                 {phase.name === "uploading" ? "Uploading your resume…" : "Reading your resume…"}
               </p>
-              <p className="text-[15px] text-ink-2">This usually takes under a minute. Keep this page open.</p>
+              <p className="text-ui text-ink-2">This usually takes under a minute. Keep this page open.</p>
             </div>
           </>
         ) : null}
@@ -194,9 +234,9 @@ export function ResumeImport({ available, editing = false }: { available: boolea
         {phase.name === "done" ? (
           <>
             <Illustration name="import-done" className="max-w-[280px]" />
-            <div className="flex flex-col gap-1" role="status">
-              <p className="font-display text-[22px] leading-tight font-bold tracking-[-0.015em] text-ink">Got it</p>
-              <p className="text-[15px] text-ink-2">Your details are ready to check. Taking you there…</p>
+            <div className="flex flex-col gap-1">
+              <p className="font-display text-title leading-tight font-bold tracking-[-0.015em] text-ink">Got it</p>
+              <p className="text-ui text-ink-2">Your details are ready to check. Taking you there…</p>
             </div>
             <form ref={continueRef} action={continueAction} className="w-full max-w-[320px]">
               <input type="hidden" name="upload" value={phase.uploadId} />
@@ -211,12 +251,15 @@ export function ResumeImport({ available, editing = false }: { available: boolea
           <>
             <Illustration name={phase.art} className="max-w-[200px]!" />
             <div className="w-full max-w-[440px] text-left">
-              <FormNotice tone="error">{phase.message}</FormNotice>
+              {/* Announced by the status line above, not again here. */}
+              <FormNotice tone="error" announce={false}>
+                {phase.message}
+              </FormNotice>
             </div>
             <div className="flex w-full max-w-[440px] flex-col gap-3 sm:flex-row-reverse">
               <div className="flex-1">{byHand(true)}</div>
               {available ? (
-                <button type="button" className="btn btn-clay" onClick={() => setPhase({ name: "idle" })}>
+                <button ref={retryRef} type="button" className="btn btn-clay" onClick={() => setPhase({ name: "idle" })}>
                   Try another file
                 </button>
               ) : null}
@@ -227,7 +270,7 @@ export function ResumeImport({ available, editing = false }: { available: boolea
 
       {phase.name === "idle" ? (
         <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-[15px] text-ink-2">
+          <p className="text-ui text-ink-2">
             {editing ? "Happy with your saved profile? Go straight to review." : "No resume handy? You can type your details instead."}
           </p>
           {byHand(false)}

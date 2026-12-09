@@ -23,6 +23,8 @@ type Props = {
   image: string | null;
   /** Onboarding finished: "Edit profile" goes to Review instead of the wizard. */
   onboarded: boolean;
+  /** Inside a raised surface (the marketing nav): a flat trigger, so clay never sits on clay. */
+  flat?: boolean;
 };
 
 function initials(name: string, email: string) {
@@ -31,25 +33,33 @@ function initials(name: string, email: string) {
   return letters.toUpperCase();
 }
 
-export function AccountMenu({ name, email, image, onboarded }: Props) {
+export function AccountMenu({ name, email, image, onboarded, flat = false }: Props) {
   const router = useRouter();
   const menuId = useId();
   const menuRef = useRef<HTMLDivElement>(null);
   const [signingOut, setSigningOut] = useState(false);
+  const [signOutError, setSignOutError] = useState(false);
   const [imageFailed, setImageFailed] = useState(false);
   const close = () => menuRef.current?.hidePopover();
 
   async function signOut() {
     setSigningOut(true);
-    await authClient.signOut();
-    close();
-    setSigningOut(false);
-    // Stay on this page; the server re-renders the nav as signed out.
-    router.refresh();
+    setSignOutError(false);
+    try {
+      const result = await authClient.signOut();
+      if (result?.error) throw result.error;
+      close();
+      // Stay on this page; the server re-renders the nav as signed out.
+      router.refresh();
+    } catch {
+      setSignOutError(true);
+    } finally {
+      setSigningOut(false);
+    }
   }
 
   const item =
-    "flex min-h-11 w-full items-center gap-3 rounded-[10px] px-3 text-left text-[15px] font-semibold no-underline transition-colors";
+    "flex min-h-11 w-full items-center gap-3 rounded-chip px-3 text-left text-ui font-semibold no-underline transition-colors";
 
   return (
     <>
@@ -57,9 +67,13 @@ export function AccountMenu({ name, email, image, onboarded }: Props) {
         type="button"
         popoverTarget={menuId}
         aria-label={`Account menu for ${name || email}`}
-        className="hm-account-trigger clay-lift flex min-h-12 items-center gap-1.5 rounded-full bg-raised p-1.5 pr-3 text-ink-2 shadow-clay-1 forced-colors:border forced-colors:border-[CanvasText]"
+        className={`hm-account-trigger flex min-h-12 items-center gap-1.5 rounded-full p-1.5 pr-3 text-ink-2 ${
+          flat
+            ? "transition-colors hover:bg-ground hover:text-ink"
+            : "clay-lift bg-raised shadow-clay-1 forced-colors:border forced-colors:border-[CanvasText]"
+        }`}
       >
-        <span className="grid size-9 place-items-center overflow-hidden rounded-full bg-mint-wash text-[14px] font-bold tracking-[0.02em] text-pine-ink">
+        <span className="grid size-9 place-items-center overflow-hidden rounded-full bg-mint-wash text-meta font-bold tracking-[0.02em] text-pine-ink">
           {image && !imageFailed ? (
             // Google profile photos; next/image would need their host allow-listed.
             // eslint-disable-next-line @next/next/no-img-element
@@ -74,7 +88,7 @@ export function AccountMenu({ name, email, image, onboarded }: Props) {
       <div ref={menuRef} id={menuId} popover="auto" className="hm-account-menu">
         <div className="px-3 pt-2 pb-3">
           <p className="truncate font-bold text-ink">{name || "Your account"}</p>
-          <p className="truncate text-[14px] text-ink-3">{email}</p>
+          <p className="truncate text-meta text-ink-3">{email}</p>
         </div>
         <hr className="mx-1 border-line" />
         <nav aria-label="Account" className="py-1.5">
@@ -107,6 +121,9 @@ export function AccountMenu({ name, email, image, onboarded }: Props) {
             <Icon icon={Logout01Icon} size={20} aria-hidden="true" />
             {signingOut ? "Signing out…" : "Sign out"}
           </button>
+          <p role="status" className="px-3 text-meta leading-snug font-medium text-copper-ink empty:absolute">
+            {signOutError ? "Couldn’t sign out. Check your connection and try again." : ""}
+          </p>
         </div>
       </div>
     </>

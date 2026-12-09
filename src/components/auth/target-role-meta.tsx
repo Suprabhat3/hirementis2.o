@@ -12,5 +12,5 @@ export function TargetRoleMeta() {
     : fromJobPost
       ? "From the job post you paste next"
       : "From your resume and target role";
-  return <span className="text-[13px] font-medium text-ink-3">{text}</span>;
+  return <span className="text-label font-medium text-ink-3">{text}</span>;
 }

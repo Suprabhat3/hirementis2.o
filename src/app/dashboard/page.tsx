@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
-import { AppHeader } from "@/components/app/app-header";
+import { AppShell, HEADLINE, LoadingNote } from "@/components/app/app-shell";
 import { RecentFeedback } from "@/components/feedback/recent-feedback";
 import { StatsStrip } from "@/components/gamification/stats-strip";
 import { InterviewSuggestion } from "@/components/interview/interview-suggestion";
@@ -21,37 +20,41 @@ import { ONBOARDING_COMPLETE } from "@/modules/onboarding/steps";
 import { loadProfileSummary } from "@/modules/profile/queries";
 import { loadRoadmapSummary } from "@/modules/roadmap/queries";
 
-import { ProfileSummaryView } from "./profile-summary";
+import { DashboardRail, ProfileSheet } from "./profile-summary";
 import { TodayTasks } from "./today-tasks";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
 /**
- * The dashboard (docs/PHASE_6_PLAN.md § 5.1): XP, level and streak, today's
- * tasks, the goal and its roadmap with credits, then what onboarding saved.
+ * The dashboard (docs/PHASE_6_PLAN.md § 5.1). From 980px it is two columns:
+ * - top: the greeting, with streak, level and XP beside it;
+ * - left: what to do now (today's tasks, a suggested interview, the latest
+ *   report), then the profile sheet;
+ * - right: a rail with the goal and the roadmap's stone.
+ * On phones the order is greeting, stats, now, rail, profile.
  * src/proxy.ts guards this route.
  */
 export default function DashboardPage({ searchParams }: PageProps<"/dashboard">) {
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-[1120px] flex-col px-4 sm:px-6">
-      <AppHeader />
-      <main className="flex flex-1 flex-col pt-12 pb-20 sm:pt-14">
-        <Suspense fallback={<DashboardFallback />}>
-          <Dashboard searchParams={searchParams} />
-        </Suspense>
-      </main>
-    </div>
+    <AppShell>
+      <Suspense fallback={<DashboardFallback />}>
+        <Dashboard searchParams={searchParams} />
+      </Suspense>
+    </AppShell>
   );
 }
 
 function DashboardFallback() {
   return (
-    <div aria-hidden="true" className="flex flex-col gap-8">
-      <div className="h-12 w-72 max-w-full rounded-full bg-sunken" />
-      <div className="h-32 rounded-card bg-sunken" />
-      <div className="grid gap-8 lg:grid-cols-[340px_1fr] lg:gap-10">
-        <div className="h-72 rounded-card bg-sunken" />
+    <div className="flex flex-col gap-10">
+      <LoadingNote>Loading your dashboard…</LoadingNote>
+      <div aria-hidden="true" className="grid gap-6 min-[980px]:grid-cols-[minmax(0,1fr)_minmax(0,400px)]">
+        <div className="h-24 rounded-card bg-sunken" />
+        <div className="h-24 rounded-card bg-sunken" />
+      </div>
+      <div aria-hidden="true" className="grid gap-10 min-[980px]:grid-cols-[minmax(0,1fr)_minmax(0,340px)]">
         <div className="h-96 rounded-paper bg-sunken" />
+        <div className="h-72 rounded-card bg-sunken" />
       </div>
     </div>
   );
@@ -81,28 +84,55 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/dashboard
   const learning = roadmap?.status === "ACTIVE";
   const today = learning ? await loadTodayView(userId, roadmap.id) : null;
   const firstName = user.name.split(" ")[0];
+  const showStats = learning || stats.totalXp > 0;
+  const hasNow = Boolean(today || suggestion || feedback);
 
   return (
     <div className="flex flex-col gap-10">
-      <div>
-        <h1 className="text-[clamp(2rem,4vw,3rem)] leading-[1.02] font-bold tracking-[-0.03em] text-ink">
-          {firstName ? `Hi, ${firstName}.` : "Your profile"}
-        </h1>
-        <p className="mt-3 max-w-[60ch] text-[17px] text-ink-2">
-          {roadmap?.status === "ACTIVE"
-            ? "Your roadmap is ready. It was planned from your goal and everything below, so keep your profile current."
-            : goal
-              ? "Your goal is set. Your roadmap is planned from it and everything below, so keep your profile current."
-              : "This is everything saved in your profile. Your roadmap will be built from it, so keep it current."}
-        </p>
+      <div className={`grid items-end gap-6 ${showStats ? "min-[980px]:grid-cols-[minmax(0,1fr)_minmax(0,400px)] min-[980px]:gap-10" : ""}`}>
+        <div>
+          <h1 className={HEADLINE}>{firstName ? `Hi, ${firstName}.` : "Your profile"}</h1>
+          <p className="mt-3 max-w-[60ch] text-strong text-ink-2">
+            {roadmap?.status === "ACTIVE"
+              ? "Your roadmap is ready. It was planned from your goal and your profile, so keep your profile current."
+              : goal
+                ? "Your goal is set. Your roadmap is planned from it and your profile, so keep your profile current."
+                : "This is everything saved in your profile. Your roadmap will be built from it, so keep it current."}
+          </p>
+        </div>
+        {showStats ? <StatsStrip stats={stats} /> : null}
       </div>
-      {learning || stats.totalXp ? <StatsStrip stats={stats} /> : null}
-      {today ? <TodayTasks today={today} /> : null}
-      {suggestion ? <InterviewSuggestion itemId={suggestion.id} title={suggestion.libraryModule.title}
-        creditLine={interviewCreditLine(balance, user.timezone)} canStart={balance.interviews.left > 0} suggested /> : null}
-      {feedback ? <RecentFeedback feedback={feedback} timeZone={user.timezone} /> : null}
-      <Link href="/interviews" className="quiet-link self-start">Mock interviews</Link>
-      <ProfileSummaryView user={user} goal={goal} roadmap={roadmap} credits={creditsSummary(balance, user.timezone)} />
+
+      {/* Areas keep a sensible phone order while the rail spans both rows on wide screens. */}
+      <div
+        className={`grid items-start gap-10 min-[980px]:grid-cols-[minmax(0,1fr)_minmax(0,340px)] min-[980px]:grid-rows-[auto_1fr] min-[980px]:gap-x-12 ${
+          hasNow
+            ? "[grid-template-areas:'now'_'rail'_'profile'] min-[980px]:[grid-template-areas:'now_rail'_'profile_rail']"
+            : "[grid-template-areas:'rail'_'profile'] min-[980px]:[grid-template-areas:'profile_rail'_'profile_rail']"
+        }`}
+      >
+        {hasNow ? (
+          <div className="flex min-w-0 flex-col gap-8 [grid-area:now]">
+            {today ? <TodayTasks today={today} /> : null}
+            {suggestion ? (
+              <InterviewSuggestion
+                itemId={suggestion.id}
+                title={suggestion.libraryModule.title}
+                creditLine={interviewCreditLine(balance, user.timezone)}
+                canStart={balance.interviews.left > 0}
+                suggested
+              />
+            ) : null}
+            {feedback ? <RecentFeedback feedback={feedback} timeZone={user.timezone} /> : null}
+          </div>
+        ) : null}
+        <aside aria-label="Your goal and roadmap" className="min-w-0 [grid-area:rail]">
+          <DashboardRail user={user} goal={goal} roadmap={roadmap} credits={creditsSummary(balance, user.timezone)} />
+        </aside>
+        <div className="min-w-0 [grid-area:profile]">
+          <ProfileSheet user={user} />
+        </div>
+      </div>
     </div>
   );
 }

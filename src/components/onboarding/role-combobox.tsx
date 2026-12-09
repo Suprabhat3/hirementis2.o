@@ -204,7 +204,15 @@ export function RoleCombobox({
             setOpen(true);
             setActive(-1);
           }}
-          onFocus={() => setOpen(true)}
+          onFocus={(event) => {
+            // A form moving focus here after an error sets data-quiet-focus:
+            // the list then waits for a click, typing or an arrow key.
+            if (event.currentTarget.dataset.quietFocus !== undefined) {
+              delete event.currentTarget.dataset.quietFocus;
+              return;
+            }
+            setOpen(true);
+          }}
           onClick={() => setOpen(true)}
           onBlur={() => {
             setOpen(false);
@@ -254,8 +262,8 @@ export function RoleCombobox({
                   aria-selected={isActive}
                   onClick={() => choose(option)}
                   onMouseMove={() => active !== index && setActive(index)}
-                  className={`flex min-h-11 cursor-pointer items-center gap-3 rounded-[10px] px-3 py-2 text-[16px] ${
-                    isActive ? "bg-mint-wash text-ink forced-colors:outline-2 forced-colors:outline-[Highlight]" : "text-ink"
+                  className={`flex min-h-11 cursor-pointer items-center gap-3 rounded-[10px] px-3 py-2 text-body ${
+                    isActive ? "bg-mint-wash text-ink ring-2 ring-pine ring-inset forced-colors:outline-2 forced-colors:outline-[Highlight]" : "text-ink"
                   } ${option.custom ? "mt-1 border-t border-line text-ink-2" : ""}`}
                 >
                   {option.custom ? (
@@ -268,7 +276,7 @@ export function RoleCombobox({
             });
             return section.label ? (
               <div key={section.label} role="group" aria-labelledby={headingId} className={sectionIndex ? "mt-1.5" : ""}>
-                <p id={headingId} aria-hidden="true" className="px-3 pt-2 pb-1 text-[13px] font-semibold tracking-[0.02em] text-ink-3 uppercase">
+                <p id={headingId} aria-hidden="true" className="px-3 pt-2 pb-1 text-label font-semibold tracking-[0.02em] text-ink-3 uppercase">
                   {sectionIndex === 0 ? "Popular in tech" : section.label}
                 </p>
                 {body}
@@ -276,7 +284,7 @@ export function RoleCombobox({
             ) : (
               <div key="matches">
                 {matchCount === 0 ? (
-                  <p aria-hidden="true" className="px-3 pt-2 pb-1 text-[14px] text-ink-2">No popular role matches. That’s fine, your own works too.</p>
+                  <p aria-hidden="true" className="px-3 pt-2 pb-1 text-meta text-ink-2">No popular role matches. That’s fine, your own works too.</p>
                 ) : null}
                 {body}
               </div>

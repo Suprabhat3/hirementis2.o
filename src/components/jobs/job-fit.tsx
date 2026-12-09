@@ -28,25 +28,25 @@ export function JobFit({ job, interviewHref }: { job: ActiveJob; interviewHref: 
       aria-labelledby="job-fit"
       className="rounded-card bg-raised p-6 shadow-clay-2 sm:p-7 forced-colors:border forced-colors:border-[CanvasText]"
     >
-      <h2 id="job-fit" className="text-[18px] leading-tight font-bold text-ink">
+      <h2 id="job-fit" className="text-lede leading-tight font-bold text-ink">
         How you match this job
       </h2>
       <dl className="mt-4 grid grid-cols-2 gap-3">
         <div className="rounded-well bg-sunken px-4 py-3">
-          <dt className="text-sm text-ink-2">Ready</dt>
-          <dd className="mt-0.5 font-display text-[26px] leading-none font-bold text-ink tabular-nums">
+          <dt className="text-meta text-ink-2">Ready</dt>
+          <dd className="mt-0.5 font-display text-figure leading-none font-bold text-ink tabular-nums">
             {readiness === null ? "–" : `${Math.round(readiness * 100)}%`}
           </dd>
         </div>
         <div className="rounded-well bg-sunken px-4 py-3">
-          <dt className="text-sm text-ink-2">Must-haves ready</dt>
-          <dd className="mt-0.5 font-display text-[26px] leading-none font-bold text-ink tabular-nums">
+          <dt className="text-meta text-ink-2">Must-haves ready</dt>
+          <dd className="mt-0.5 font-display text-figure leading-none font-bold text-ink tabular-nums">
             {mustHaves.ready}
-            <span className="text-[17px] font-semibold text-ink-2"> of {mustHaves.total}</span>
+            <span className="text-strong font-semibold text-ink-2"> of {mustHaves.total}</span>
           </dd>
         </div>
       </dl>
-      <p className="mt-3 text-[14px] leading-snug text-ink-2">
+      <p className="mt-3 text-meta leading-snug text-ink-2">
         {readiness === null
           ? "Readiness starts once your roadmap is ready."
           : job.interviews
@@ -61,11 +61,11 @@ export function JobFit({ job, interviewHref }: { job: ActiveJob; interviewHref: 
           return (
             <li key={skill.name} className="flex flex-col gap-1.5 border-t border-line py-3">
               <div className="flex items-baseline justify-between gap-3">
-                <p className="min-w-0 text-[15px] font-semibold wrap-anywhere text-ink">
+                <p className="min-w-0 text-ui font-semibold wrap-anywhere text-ink">
                   {skill.name}
-                  <span className="ml-1.5 text-[13px] font-normal text-ink-3">{IMPORTANCE_LABEL[skill.importance]}</span>
+                  <span className="ml-1.5 text-label font-normal text-ink-3">{IMPORTANCE_LABEL[skill.importance]}</span>
                 </p>
-                <p className={`shrink-0 text-[14px] font-semibold tabular-nums ${status.tone}`}>
+                <p className={`shrink-0 text-meta font-semibold tabular-nums ${status.tone}`}>
                   {status.word}
                   {skill.level !== null ? <span className="font-normal text-ink-2"> · {formatLevel(skill.level)}/5</span> : null}
                 </p>
@@ -85,7 +85,7 @@ export function JobFit({ job, interviewHref }: { job: ActiveJob; interviewHref: 
             <Icon icon={ArrowRight02Icon} aria-hidden="true" />
           </Link>
         ) : null}
-        <p className={`text-[14px] leading-snug text-ink-2 ${interviewHref ? "mt-2 text-center" : ""}`}>
+        <p className={`text-meta leading-snug text-ink-2 ${interviewHref ? "mt-2 text-center" : ""}`}>
           A mock interview written from this job description. It uses 1 interview credit.
         </p>
       </div>

@@ -1,12 +1,14 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { AlertCircleIcon } from "@hugeicons/core-free-icons";
 import { useActionState, useEffect, useRef, useState } from "react";
 
 import { CameraPreview } from "@/components/interview/camera-preview";
 import { InterviewerTile } from "@/components/interview/interviewer-tile";
 import { MicCheck, stopMedia } from "@/components/interview/mic-check";
 import { AutoRefresh } from "@/components/roadmap/auto-refresh";
+import { Icon } from "@/components/ui/icon";
 import type { Caption, RoomConnection } from "@/lib/interview-provider/types";
 import { createVapiRoom } from "@/lib/interview-provider/vapi/room";
 import { cancelInterview, startInterview } from "@/modules/interviews/actions";
@@ -23,8 +25,33 @@ export function CancelInterviewForm({ id, disabled = false }: { id: string; disa
       <button type="submit" className="btn btn-clay" disabled={disabled || pending}>
         {pending ? "Cancelling…" : "Cancel and get my credit back"}
       </button>
-      {error?.error ? <p role="alert" className="mt-2 text-sm text-coral">{error.error}</p> : null}
+      {error?.error ? <ErrorText className="mt-2">{error.error}</ErrorText> : null}
     </form>
+  );
+}
+
+/** An error on a light surface: Copper Ink text with an alert icon (DESIGN.md, Inputs / Error). */
+function ErrorText({ children, className = "" }: { children: string; className?: string }) {
+  return (
+    <p role="alert" className={`flex items-start gap-2 text-sm text-copper-ink ${className}`}>
+      <Icon icon={AlertCircleIcon} size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+      {children}
+    </p>
+  );
+}
+
+/** Takes focus on mount so keyboard and screen reader users aren't stranded when the call view unmounts. */
+function SavingScreen({ durationMin, connectionLost }: { durationMin: number; connectionLost: boolean }) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => heading.current?.focus(), []);
+  return (
+    <section className="mt-6 max-w-[640px] rounded-paper bg-paper p-6" role="status">
+      <h1 ref={heading} tabIndex={-1} className="text-title leading-snug font-bold text-ink outline-none">
+        {connectionLost ? "Connection lost — saving your interview" : "Saving your interview"}
+      </h1>
+      <p className="mt-2 text-ink-2">Your transcript will appear here once it’s ready.</p>
+      <AutoRefresh giveUpMs={(durationMin + 25) * 60_000} stalledMessage="Saving is taking longer than usual. Refresh to check again." />
+    </section>
   );
 }
 
@@ -55,6 +82,7 @@ export function InterviewLobby({ id, type, focus, durationMin, attempts, callPen
   const [final, setFinal] = useState<Caption | null>(null);
   const [partial, setPartial] = useState<Caption | null>(null);
   const failureTimer = useRef<number | null>(null);
+  const [connectionLost, setConnectionLost] = useState(false);
 
   useEffect(() => {
     function cleanUp() {
@@ -128,8 +156,9 @@ export function InterviewLobby({ id, type, focus, durationMin, attempts, callPen
   }
 
   async function connect() {
-    if (!consent || phaseRef.current !== "lobby") return;
+    if (!consent || cameraPending || phaseRef.current !== "lobby") return;
     setError("");
+    setConnectionLost(false);
     setAttemptsBefore(attempts);
     moveTo("connecting");
     const currentRequest = cameraRequest.current;
@@ -178,7 +207,10 @@ export function InterviewLobby({ id, type, focus, durationMin, attempts, callPen
           }
         },
         error() {
-          if (phaseRef.current === "live") saveCall();
+          if (phaseRef.current === "live") {
+            setConnectionLost(true);
+            saveCall();
+          }
           else connectionFailed("The call couldn’t connect. Check your microphone and connection, then try again.");
         },
       });
@@ -194,24 +226,18 @@ export function InterviewLobby({ id, type, focus, durationMin, attempts, callPen
     <InterviewRoom durationMin={durationMin} startedAt={liveStarted} speaking={speaking} take={take} stream={stream}
       final={final} partial={partial} onMute={(value) => connection.current?.setMuted(value)} onEnd={saveCall} />
   );
-  if (phase === "saving") return (
-    <section className="mt-6 max-w-[640px] rounded-paper bg-paper p-6" role="status">
-      <h1 className="text-2xl font-bold text-ink">Saving your interview</h1>
-      <p className="mt-2 text-ink-2">Your transcript will appear here once it’s ready.</p>
-      <AutoRefresh giveUpMs={(durationMin + 25) * 60_000} stalledMessage="Saving is taking longer than usual. Refresh to check again." />
-    </section>
-  );
+  if (phase === "saving") return <SavingScreen durationMin={durationMin} connectionLost={connectionLost} />;
 
   const connecting = phase === "connecting";
   return (
     <div className="mt-6 grid w-full max-w-[900px] items-start gap-6 lg:grid-cols-[1fr_22rem]">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight text-ink">Interview lobby</h1>
+        <h1 className="text-figure leading-snug font-bold tracking-tight text-ink">Interview lobby</h1>
         <p className="mt-2 wrap-anywhere text-ink-2">{interviewTypeLabel(type)} · {durationMin} minutes{focus ? ` · ${focus}` : ""}</p>
         <div className="mt-5"><InterviewerTile speaking={false} take={1} animate={false} /></div>
       </div>
       <section aria-labelledby="setup-heading" className="flex flex-col gap-4 rounded-paper bg-paper p-5 sm:p-6">
-        <h2 id="setup-heading" className="text-xl font-bold text-ink">Check your setup</h2>
+        <h2 id="setup-heading" className="text-heading leading-snug font-bold text-ink">Check your setup</h2>
         <MicCheck disabled={connecting} />
         <div className="space-y-2">
           <CameraPreview stream={stream} />
@@ -231,11 +257,13 @@ export function InterviewLobby({ id, type, focus, durationMin, attempts, callPen
             onChange={(event) => setConsent(event.target.checked)} />
           I agree to have my interview audio recorded and transcribed.
         </label>
-        <button type="button" className="btn btn-pine self-start" onClick={connect}
-          disabled={!consent || connecting || cameraPending}>
+        {/* aria-disabled rather than disabled, so focus stays on the button while it connects. */}
+        <button type="button" onClick={connect} aria-disabled={!consent || connecting || cameraPending} aria-busy={connecting}
+          className={`btn btn-pine self-start ${!connecting && (!consent || cameraPending) ? "bg-ground text-ink-3 shadow-clay-press" : ""}`}>
           {connecting ? "Connecting…" : error ? "Try again" : "Start interview"}
         </button>
-        {error ? <p role="alert" className="text-sm text-coral">{error}</p> : null}
+        <p role="status" className="sr-only">{connecting ? "Connecting to your interviewer…" : ""}</p>
+        {error ? <ErrorText>{error}</ErrorText> : null}
         <CancelInterviewForm id={id} disabled={connecting} />
       </section>
     </div>

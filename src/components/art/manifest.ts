@@ -40,6 +40,13 @@ export const ART = {
   "report-verdict-lean": { folder: "report", motion: "still", width: 160, height: 120, ready: false, standIn: "stones" },
   "report-verdict-not-yet": { folder: "report", motion: "still", width: 160, height: 120, ready: false, standIn: "stones" },
   "empty-no-reports": { folder: "report", motion: "still", width: 200, height: 200, ready: false, standIn: "stones" },
+  // docs/assets/app-states.md (dashboard, roadmap, error pages): delivered 2026-12-09.
+  "page-not-found": { folder: "states", motion: "still", width: 320, height: 240, ready: true, standIn: "faded" },
+  "page-error": { folder: "states", motion: "still", width: 320, height: 240, ready: true, standIn: "tipped" },
+  "today-done": { folder: "states", motion: "still", width: 160, height: 120, ready: true, standIn: "settled" },
+  "item-locked": { folder: "states", motion: "still", width: 160, height: 120, ready: true, standIn: "faded" },
+  "roadmap-planning": { folder: "states", motion: "loop", width: 280, height: 200, ready: true, standIn: "wave" },
+  "dashboard-next-step": { folder: "states", motion: "still", width: 160, height: 120, ready: true, standIn: "stones" },
 } as const satisfies Record<string, ArtDefinition>;
 
 export type ArtName = keyof typeof ART;

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { ArrowLeft02Icon } from "@hugeicons/core-free-icons";
 
@@ -58,6 +58,25 @@ export function ReviewForm({
   const [serverErrors, setServerErrors] = useState<{ errors: FieldErrors; message?: string } | null>(null);
   const [saving, startSaving] = useTransition();
   const noticeRef = useRef<HTMLDivElement>(null);
+  const saveBarRef = useRef<HTMLDivElement>(null);
+
+  // The sticky save bar covers the bottom of the screen, so keep focused
+  // fields scrolled clear of it (scroll-padding applies to focus scrolling).
+  useEffect(() => {
+    const bar = saveBarRef.current;
+    if (!bar) return;
+    const root = document.documentElement;
+    const apply = () => {
+      root.style.scrollPaddingBottom = `${bar.offsetHeight + 16}px`;
+    };
+    apply();
+    const observer = new ResizeObserver(apply);
+    observer.observe(bar);
+    return () => {
+      observer.disconnect();
+      root.style.scrollPaddingBottom = "";
+    };
+  }, []);
 
   // After the first save attempt, errors follow the form live, so fixing a
   // field clears its message straight away.
@@ -229,7 +248,7 @@ export function ReviewForm({
                   <MonthYearField id={`${item.key}-start`} label="Started" value={item.start} onValue={(start) => updateItem("experiences", index, { start })} error={err("experiences", index, "startDate")} />
                   <div className="flex flex-col gap-2">
                     <MonthYearField id={`${item.key}-end`} label="Ended" value={item.end} onValue={(end) => updateItem("experiences", index, { end })} error={err("experiences", index, "endDate")} disabled={item.current} />
-                    <label className="flex min-h-11 items-center gap-2.5 text-[15px] font-medium text-ink">
+                    <label className="flex min-h-11 items-center gap-2.5 text-ui font-medium text-ink">
                       <input type="checkbox" className="size-5" checked={item.current} onChange={(event) => updateItem("experiences", index, { current: event.target.checked })} />
                       I work here now
                     </label>
@@ -248,7 +267,7 @@ export function ReviewForm({
               ))}
             </ul>
           ) : (
-            <p className="text-[15px] text-ink-2">No jobs or internships yet. Add any you’ve had, including part-time work.</p>
+            <p className="text-ui text-ink-2">No jobs or internships yet. Add any you’ve had, including part-time work.</p>
           )}
         </section>
 
@@ -283,7 +302,7 @@ export function ReviewForm({
               ))}
             </ul>
           ) : (
-            <p className="text-[15px] text-ink-2">No education added yet.</p>
+            <p className="text-ui text-ink-2">No education added yet.</p>
           )}
         </section>
 
@@ -316,7 +335,7 @@ export function ReviewForm({
               ))}
             </ul>
           ) : (
-            <p className="text-[15px] text-ink-2">No projects yet. College, personal and open-source projects all count.</p>
+            <p className="text-ui text-ink-2">No projects yet. College, personal and open-source projects all count.</p>
           )}
         </section>
 
@@ -349,7 +368,7 @@ export function ReviewForm({
               ))}
             </ul>
           ) : (
-            <p className="text-[15px] text-ink-2">No certificates yet.</p>
+            <p className="text-ui text-ink-2">No certificates yet.</p>
           )}
         </section>
 
@@ -364,12 +383,16 @@ export function ReviewForm({
       </div>
 
       {/* Save stays in reach on long profiles. It sits on the ground, not on the paper. */}
-      <div className="sticky bottom-0 z-10 -mx-4 flex flex-col-reverse items-stretch gap-3 border-t border-line bg-ground px-4 py-4 sm:-mx-6 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-        <Link href={ONBOARDING_STEPS[1].path} className="quiet-link inline-flex min-h-11 items-center gap-2 self-center no-underline hover:underline">
+      {/* One compact row on phones too, so it hides as little of the form as possible. */}
+      <div
+        ref={saveBarRef}
+        className="sticky bottom-0 z-10 -mx-4 flex items-center justify-between gap-3 border-t border-line bg-ground px-4 py-3 sm:-mx-6 sm:px-6 sm:py-4"
+      >
+        <Link href={ONBOARDING_STEPS[1].path} className="quiet-link inline-flex min-h-11 shrink-0 items-center gap-2 no-underline hover:underline">
           <Icon icon={ArrowLeft02Icon} size={18} aria-hidden="true" />
-          Back to resume
+          Back<span className="sr-only sm:not-sr-only">&nbsp;to resume</span>
         </Link>
-        <div className="sm:w-[280px]">
+        <div className="min-w-0 flex-1 sm:w-[280px] sm:flex-none">
           <SubmitButton pending={saving} pendingLabel="Saving your profile…">
             {editing ? "Save changes" : "Save my profile"}
           </SubmitButton>

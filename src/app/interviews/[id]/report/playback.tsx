@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { createContext, memo, type ReactNode, type RefObject, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 
 import { formatTime } from "@/modules/interviews/config";
 
@@ -155,35 +155,52 @@ export function SyncedTranscript({ lines, questions }: { lines: TranscriptLine[]
     box.scrollTo({ top: Math.max(0, top), behavior: reduceMotion.current ? "auto" : "smooth" });
   }, [active, follow, playing]);
 
-  const numbers = new Map(questions.map((question) => [question.id, question.number]));
+  // Question headings depend only on the lines, so work them out once rather than on every timeupdate.
+  const rows = useMemo(() => {
+    const numbers = new Map(questions.map((question) => [question.id, question.number]));
+    return lines.map((line, position) => ({
+      line,
+      heading: line.questionId && line.questionId !== lines[position - 1]?.questionId ? numbers.get(line.questionId) : undefined,
+    }));
+  }, [lines, questions]);
+
   return (
-    <div ref={boxRef} tabIndex={0} aria-label="Transcript" className="relative max-h-[min(36rem,70dvh)] overflow-y-auto overscroll-contain rounded-paper bg-paper shadow-paper">
+    <div ref={boxRef} role="region" tabIndex={0} aria-label="Transcript"
+      className="relative max-h-[min(36rem,70dvh)] overflow-y-auto overscroll-contain rounded-paper bg-paper shadow-paper">
       <ol className="px-2 py-2 sm:px-3">
-        {lines.map((line, position) => {
-          const heading = line.questionId && line.questionId !== lines[position - 1]?.questionId ? numbers.get(line.questionId) : undefined;
-          const current = position === active;
-          return (
-            <li key={line.index} ref={current ? activeRef : undefined} aria-current={current ? "true" : undefined}
-              className={`rounded-well px-3 py-3 transition-colors duration-150 ${current ? "bg-mint-wash" : ""}`}>
-              {heading ? <p className="mb-2 text-xs font-bold tracking-wide text-ink-3 uppercase">Question {heading}</p> : null}
-              <div className="flex items-center gap-2 text-sm">
-                <span className={`font-bold ${line.speaker === "CANDIDATE" ? "text-pine-ink" : "text-ink"}`}>
-                  {line.speaker === "INTERVIEWER" ? "Interviewer" : "You"}
-                </span>
-                {available ? (
-                  <button type="button" onClick={() => seek(line.startMs)} aria-label={`Play from ${formatTime(Math.floor(line.startMs / 1000))}`}
-                    className="-my-2 inline-flex min-h-11 min-w-11 items-center justify-center rounded-chip px-2 text-ink-2 tabular-nums underline decoration-line-strong underline-offset-2 hover:text-ink">
-                    {formatTime(Math.floor(line.startMs / 1000))}
-                  </button>
-                ) : (
-                  <span className="text-ink-2 tabular-nums">{formatTime(Math.floor(line.startMs / 1000))}</span>
-                )}
-              </div>
-              <p className={`mt-1 wrap-anywhere whitespace-pre-wrap leading-relaxed ${current ? "text-pine-ink" : "text-ink-2"}`}>{line.text}</p>
-            </li>
-          );
-        })}
+        {rows.map(({ line, heading }, position) => (
+          <TranscriptRow key={line.index} line={line} heading={heading} current={position === active}
+            itemRef={position === active ? activeRef : undefined} available={available} seek={seek} />
+        ))}
       </ol>
     </div>
   );
 }
+
+/** Memoised so a playhead tick re-renders only the rows whose `current` changed. */
+const TranscriptRow = memo(function TranscriptRow({ line, heading, current, itemRef, available, seek }: {
+  line: TranscriptLine; heading: number | undefined; current: boolean;
+  itemRef: RefObject<HTMLLIElement | null> | undefined; available: boolean; seek: (ms: number) => void;
+}) {
+  const time = formatTime(Math.floor(line.startMs / 1000));
+  return (
+    <li ref={itemRef} aria-current={current ? "true" : undefined}
+      className={`rounded-well px-3 py-3 transition-colors duration-150 ${current ? "bg-mint-wash" : ""}`}>
+      {heading ? <p className="mb-2 text-xs font-bold tracking-wide text-ink-3 uppercase">Question {heading}</p> : null}
+      <div className="flex items-center gap-2 text-sm">
+        <span className={`font-bold ${line.speaker === "CANDIDATE" ? "text-pine-ink" : "text-ink"}`}>
+          {line.speaker === "INTERVIEWER" ? "Interviewer" : "You"}
+        </span>
+        {available ? (
+          <button type="button" onClick={() => seek(line.startMs)} aria-label={`Play from ${time}`}
+            className="-my-2 inline-flex min-h-11 min-w-11 items-center justify-center rounded-chip px-2 text-ink-2 tabular-nums underline decoration-line-strong underline-offset-2 hover:text-ink">
+            {time}
+          </button>
+        ) : (
+          <span className="text-ink-2 tabular-nums">{time}</span>
+        )}
+      </div>
+      <p className={`mt-1 wrap-anywhere whitespace-pre-wrap leading-relaxed ${current ? "text-pine-ink" : "text-ink-2"}`}>{line.text}</p>
+    </li>
+  );
+});

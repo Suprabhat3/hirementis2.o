@@ -9,6 +9,8 @@ import { getCreditBalance } from "@/modules/credits/service";
 import { interviewTypeLabel, VAPI_UNAVAILABLE } from "@/modules/interviews/config";
 import { interviewCreditLine, listInterviews, openInterview, requireInterviewUser } from "@/modules/interviews/queries";
 
+import { interviewStatusLabel } from "./status-labels";
+
 export default function InterviewsPage() {
   return <Suspense fallback={<LearningFallback />}><InterviewHistory /></Suspense>;
 }
@@ -34,7 +36,7 @@ async function InterviewHistory() {
               : null}
         </header>
         <section aria-labelledby="interview-history">
-          <h2 id="interview-history" className="mb-3 text-xl font-bold text-ink">Interview history</h2>
+          <h2 id="interview-history" className="mb-3 text-heading leading-snug font-bold text-ink">Interview history</h2>
           {history.length ? (
             <ul className="divide-y divide-line overflow-hidden rounded-paper bg-paper">
               {history.map((interview) => (
@@ -53,7 +55,7 @@ async function InterviewHistory() {
                     ) : (
                       <span className="rounded-full bg-sunken px-3 py-1 text-sm font-semibold text-ink-2">
                         {interview.report?.status === "PENDING" || interview.report?.status === "PROCESSING" ? "Writing report"
-                          : interviewTypeLabel(interview.status)}
+                          : interviewStatusLabel(interview.status)}
                       </span>
                     )}
                   </Link>

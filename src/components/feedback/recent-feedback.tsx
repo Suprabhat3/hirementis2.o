@@ -1,8 +1,16 @@
 import Link from "next/link";
 
+import { Illustration } from "@/components/art/illustration";
+import type { ArtName } from "@/components/art/manifest";
 import { ScoreTag } from "@/components/feedback/score-tag";
 import { verdictLabel } from "@/modules/feedback/scoring";
 import { interviewTypeLabel } from "@/modules/interviews/config";
+
+const VERDICT_ART: Record<string, ArtName> = {
+  STRONG: "report-verdict-strong",
+  LEAN_HIRE: "report-verdict-lean",
+  NOT_YET: "report-verdict-not-yet",
+};
 
 /** Dashboard card for the latest interview report (docs/PHASE_8_PLAN.md § 5): the score, the verdict and the first fix. */
 export function RecentFeedback({ feedback, timeZone }: {
@@ -13,16 +21,18 @@ export function RecentFeedback({ feedback, timeZone }: {
   timeZone: string;
 }) {
   const date = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone }).format(feedback.createdAt);
+  const art = feedback.verdict ? VERDICT_ART[feedback.verdict] : undefined;
   return (
-    <section aria-labelledby="recent-feedback" className="flex flex-col gap-4 rounded-paper bg-paper p-5 shadow-paper sm:p-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-sm font-semibold text-pine-ink">Recent feedback</p>
-          <h2 id="recent-feedback" className="mt-1 text-lg font-bold wrap-anywhere text-ink">
+    <section aria-labelledby="recent-feedback" className="flex flex-col gap-4 rounded-paper bg-paper p-5 shadow-paper sm:p-6 forced-colors:border forced-colors:border-[CanvasText]">
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+        {art ? <Illustration name={art} className="hidden w-24 shrink-0 sm:block" /> : null}
+        <div className="min-w-0 flex-1">
+          <h2 id="recent-feedback" className="text-lede font-bold wrap-anywhere text-ink">
+            <span className="sr-only">Latest interview report: </span>
             {feedback.focus ?? `${interviewTypeLabel(feedback.type)} interview`}
           </h2>
           <p className="mt-0.5 text-sm text-ink-2">
-            {interviewTypeLabel(feedback.type)} · {date}{verdictLabel(feedback.verdict) ? ` · ${verdictLabel(feedback.verdict)}` : ""}
+            Latest report · {interviewTypeLabel(feedback.type)} · {date}{verdictLabel(feedback.verdict) ? ` · ${verdictLabel(feedback.verdict)}` : ""}
           </p>
         </div>
         <ScoreTag score={feedback.overallScore} size="lg" />

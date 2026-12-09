@@ -57,14 +57,14 @@ export function ReportView({ interview, report, timeZone, retake, hasActiveRoadm
               {interviewTypeLabel(interview.type)} interview · <time dateTime={interview.createdAt.toISOString()}>{date.format(interview.createdAt)}</time>
               {interview.connectedSec ? ` · ${formatTime(interview.connectedSec)} long` : ""}
             </p>
-            <h1 className="mt-2 text-3xl leading-tight font-bold tracking-tight wrap-anywhere text-ink sm:text-4xl">{title}</h1>
+            <h1 className="mt-2 text-figure leading-tight font-bold tracking-tight wrap-anywhere text-ink sm:text-4xl">{title}</h1>
             <div className="mt-6 flex flex-wrap items-end gap-x-5 gap-y-3">
               <p className="leading-none text-ink">
                 <span className="font-display text-6xl font-bold tracking-tight tabular-nums">{formatScore(report.overallScore)}</span>
-                <span className="ml-1 text-lg font-semibold text-ink-2">/ 10</span>
+                <span className="ml-1 text-lede leading-snug font-semibold text-ink-2">/ 10</span>
               </p>
               <div className="flex flex-col items-start gap-1.5 pb-1">
-                <span className={`rounded-chip px-3 py-1 text-base font-bold forced-colors:border forced-colors:border-[CanvasText] ${verdictStyle[verdict]}`}>
+                <span className={`rounded-chip px-3 py-1 text-body font-bold forced-colors:border forced-colors:border-[CanvasText] ${verdictStyle[verdict]}`}>
                   {verdictLabel(verdict)}
                 </span>
                 {report.previous ? (
@@ -74,7 +74,7 @@ export function ReportView({ interview, report, timeZone, retake, hasActiveRoadm
                 ) : null}
               </div>
             </div>
-            <p className="mt-5 max-w-[62ch] text-[17px] leading-relaxed text-ink-2">{report.summary}</p>
+            <p className="mt-5 max-w-[62ch] text-strong leading-relaxed text-ink-2">{report.summary}</p>
             <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3">
               {retake.href ? <Link className="btn btn-clay" href={retake.href}>Retake this interview</Link> : null}
               <p className="text-sm text-ink-2">{retake.creditLine}</p>
@@ -99,7 +99,7 @@ export function ReportView({ interview, report, timeZone, retake, hasActiveRoadm
             {report.history.length > 1 ? <History report={report} format={(value) => date.format(value)} /> : null}
           </div>
           <section aria-labelledby="transcript-title" className="flex min-w-0 flex-col gap-3 lg:sticky lg:top-24">
-            <h2 id="transcript-title" className="text-xl font-bold text-ink">Transcript</h2>
+            <h2 id="transcript-title" className="text-heading leading-snug font-bold text-ink">Transcript</h2>
             {interview.turns.length ? <SyncedTranscript lines={interview.turns} questions={questions} />
               : <p className="rounded-paper bg-paper p-5 text-ink-2">There’s no transcript for this call.</p>}
           </section>
@@ -113,7 +113,7 @@ function Section({ id, title, intro, children }: { id: string; title: string; in
   return (
     <section aria-labelledby={id} className="flex min-w-0 flex-col gap-3">
       <div>
-        <h2 id={id} className="text-xl font-bold text-ink">{title}</h2>
+        <h2 id={id} className="text-heading leading-snug font-bold text-ink">{title}</h2>
         {intro ? <p className="mt-1 text-sm text-ink-2">{intro}</p> : null}
       </div>
       {children}
@@ -127,7 +127,7 @@ function TryNext({ report }: { report: DoneReport }) {
     <div className="grid gap-4 md:grid-cols-2">
       {report.improvements.length ? (
         <section aria-labelledby="try-next" className="rounded-paper bg-mint-wash p-5 text-pine-ink sm:p-6 md:col-span-2">
-          <h2 id="try-next" className="text-xl font-bold">Try next time</h2>
+          <h2 id="try-next" className="text-heading leading-snug font-bold">Try next time</h2>
           <ol className="mt-3 flex flex-col gap-3">
             {report.improvements.map(({ point, how }, index) => (
               <li key={index} className="leading-relaxed">
@@ -139,7 +139,7 @@ function TryNext({ report }: { report: DoneReport }) {
       ) : null}
       {report.strengths.length ? (
         <section aria-labelledby="went-well" className="rounded-paper bg-paper p-5 shadow-paper sm:p-6 md:col-span-2">
-          <h2 id="went-well" className="text-xl font-bold text-ink">What went well</h2>
+          <h2 id="went-well" className="text-heading leading-snug font-bold text-ink">What went well</h2>
           <ul className="mt-3 list-disc space-y-2 pl-5 leading-relaxed text-ink-2 marker:text-pine">
             {report.strengths.map((strength, index) => <li key={index}>{strength}</li>)}
           </ul>
@@ -158,7 +158,7 @@ function Questions({ report }: { report: DoneReport }) {
             <div className="flex flex-wrap items-start justify-between gap-3">
               <h3 className="min-w-0 flex-1 basis-60">
                 <span className="block text-sm font-semibold text-ink-3">Question {index + 1}</span>
-                <span className="mt-1 block font-sans text-lg leading-snug font-semibold wrap-anywhere text-ink">{item.question}</span>
+                <span className="mt-1 block font-sans text-lede leading-snug font-semibold wrap-anywhere text-ink">{item.question}</span>
               </h3>
               <ScoreTag score={item.score} />
             </div>

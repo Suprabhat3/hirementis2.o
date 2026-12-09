@@ -6,7 +6,7 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import { submitQuiz } from "@/modules/learning/actions";
 import type { GradeFeedback, QuizQuestion } from "@/modules/learning/types";
 
-import { XpToast } from "@/components/gamification/xp-toast";
+import { awardSentence, XpToast } from "@/components/gamification/xp-toast";
 
 import { ActionMessage } from "./action-form";
 import { GradePanel } from "./grade-panel";
@@ -29,6 +29,9 @@ export function QuizForm({ taskId, itemHref, questions, lastGrade, canSubmit }: 
   const resultHeading = useRef<HTMLHeadingElement>(null);
   const result = state.feedback?.kind === "quiz" ? state.feedback : showLastGrade || !canSubmit ? lastGrade : null;
   const feedback = canSubmit && result === dismissed ? null : result;
+  // Focus moves to the result heading after grading, and that heading carries
+  // the score and the XP: no separate status message competes with it.
+  const award = state.award && feedback === state.feedback ? state.award : undefined;
 
   useEffect(() => {
     if (state.feedback && feedback) resultHeading.current?.focus();
@@ -42,13 +45,10 @@ export function QuizForm({ taskId, itemHref, questions, lastGrade, canSubmit }: 
 
   return (
     <div className="flex flex-col gap-5">
-      <p role="status" className="sr-only">
-        {feedback ? `Quiz review ready. ${feedback.passed ? "Passed." : "Quiz failed."} Score: ${Math.round(feedback.score * 10)} out of 10.` : ""}
-      </p>
       {feedback ? (
         <>
-          <GradePanel feedback={feedback} headingRef={resultHeading} />
-          {state.award && feedback === state.feedback ? <XpToast award={state.award} /> : null}
+          <GradePanel feedback={feedback} headingRef={resultHeading} awardText={award ? awardSentence(award) : undefined} />
+          {award ? <XpToast award={award} /> : null}
           {canSubmit ? (
             <div className="flex flex-wrap items-center gap-3">
               <button
@@ -72,7 +72,7 @@ export function QuizForm({ taskId, itemHref, questions, lastGrade, canSubmit }: 
           <p className="text-ink-2">Choose one answer for each question.</p>
           {questions.map((question, questionIndex) => (
             <fieldset key={question.id} disabled={pending} className="w-full min-w-0 rounded-paper bg-paper px-4 pt-3 pb-4 shadow-paper sm:px-6">
-              <legend className="rounded bg-paper px-2 text-base font-bold wrap-anywhere text-ink">
+              <legend className="rounded bg-paper px-2 text-body font-bold wrap-anywhere text-ink">
                 <span className="tabular-nums">{questionIndex + 1}. </span>{question.prompt}
               </legend>
               <div className="flex flex-col gap-1">

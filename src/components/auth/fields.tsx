@@ -99,18 +99,24 @@ export function FormNotice({
   tone,
   children,
   id,
+  announce = true,
 }: {
   tone: "error" | "success";
   children: ReactNode;
   id?: string;
+  /**
+   * Set false when a persistent live region elsewhere already announces this
+   * change: a status region inserted already filled is often not read out.
+   */
+  announce?: boolean;
 }) {
   const isError = tone === "error";
   const glyph = isError ? AlertCircleIcon : CheckmarkCircle02Icon;
   return (
     <div
       id={id}
-      role={isError ? "alert" : "status"}
-      className={`flex items-start gap-2.5 rounded-well px-4 py-3 text-[15px] leading-snug font-medium ${
+      role={announce ? (isError ? "alert" : "status") : undefined}
+      className={`flex items-start gap-2.5 rounded-well px-4 py-3 text-ui leading-snug font-medium ${
         isError ? "border-2 border-copper bg-copper-wash text-copper-ink" : "bg-mint-wash text-pine-ink"
       }`}
     >
@@ -120,7 +126,11 @@ export function FormNotice({
   );
 }
 
-/** The page's one pine action. Shows a pressed, busy state while pending. */
+/**
+ * The page's one pine action. Shows a pressed, busy state while pending.
+ * It is never `disabled` while pending, so focus stays on it; clicks (and
+ * Enter in a field, which clicks the default button) are cancelled instead.
+ */
 export function SubmitButton({
   pending,
   pendingLabel,
@@ -131,10 +141,18 @@ export function SubmitButton({
   children: ReactNode;
 }) {
   return (
-    <button type="submit" className="btn btn-pine w-full" disabled={pending} aria-busy={pending || undefined}>
+    <button
+      type="submit"
+      className="btn btn-pine w-full"
+      aria-disabled={pending || undefined}
+      aria-busy={pending || undefined}
+      onClick={(event) => {
+        if (pending) event.preventDefault();
+      }}
+    >
       {pending ? (
         <>
-          <Icon icon={Loading03Icon} className="animate-spin" aria-hidden="true" />
+          <Icon icon={Loading03Icon} className="motion-safe:animate-spin" aria-hidden="true" />
           {pendingLabel}
         </>
       ) : (
