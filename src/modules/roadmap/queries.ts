@@ -1,4 +1,5 @@
 import "server-only";
+import { summarise, taskSelect } from "@/modules/learning/queries";
 
 import { runStructured } from "@/lib/ai";
 import { roadmapQuestionsPrompt } from "@/lib/ai/prompts/roadmap-questions";
@@ -187,6 +188,10 @@ export async function loadRoadmapView(userId: string): Promise<RoadmapView | nul
           estHours: true,
           focus: true,
           dependsOn: true,
+          tasks: {
+            orderBy: { order: "asc" },
+            select: { ...taskSelect, completedAt: true },
+          },
           libraryModule: {
             select: {
               id: true,
@@ -218,6 +223,7 @@ export async function loadRoadmapView(userId: string): Promise<RoadmapView | nul
       optional: item.optional,
       why: item.why,
       estHours: item.estHours,
+      tasks: item.tasks.map((task) => ({ ...summarise(task), completedAt: task.completedAt })),
       // Only what the item's tasks really leave out: its own units, matched by title as createItemTasks does.
       skip: focus.skip.filter((title) => unitTitles.has(title.trim().toLowerCase())),
       emphasise: focus.emphasise,

@@ -133,3 +133,15 @@ export async function recentFeedback(userId: string) {
     firstFix: improvementsSchema.safeParse(session.report.improvements).data?.[0] ?? null,
   };
 }
+
+/** The interviews page's progress card: every written report's score, oldest first. */
+export async function interviewProgress(userId: string) {
+  const sessions = await getDatabase().interviewSession.findMany({
+    where: { userId, status: "COMPLETED", report: { status: "DONE", overallScore: { not: null } } },
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    select: { id: true, type: true, focus: true, createdAt: true, report: { select: { overallScore: true } } },
+  });
+  return sessions.map(({ report, ...session }) => ({ ...session, score: report?.overallScore ?? 0 }));
+}
+
+export type InterviewProgress = Awaited<ReturnType<typeof interviewProgress>>;

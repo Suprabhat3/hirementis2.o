@@ -11,7 +11,9 @@ import { JobFit } from "@/components/jobs/job-fit";
 import { AutoRefresh } from "@/components/roadmap/auto-refresh";
 import { hoursText, targetDateText, weeklyHoursText } from "@/components/roadmap/labels";
 import { RebuildRoadmap } from "@/components/roadmap/rebuild-roadmap";
-import { RoadmapPhases } from "@/components/roadmap/roadmap-phases";
+import { StudyPlanner } from "@/components/roadmap/study-planner";
+import { buildSchedule } from "@/modules/roadmap/schedule";
+import { localDay } from "@/modules/gamification/streak";
 import { RoadmapStatusAnnouncer, type RoadmapPhase } from "@/components/roadmap/status-announcer";
 import { Icon } from "@/components/ui/icon";
 import { getDatabase } from "@/lib/db";
@@ -94,7 +96,7 @@ async function Roadmap() {
   return (
     <>
       <RoadmapStatusAnnouncer phase={phase} />
-      <ActiveRoadmap view={view} nextCreditOn={nextCreditOn} job={job} interviewHref={interviewHref} />
+      <ActiveRoadmap timezone={user.timezone} view={view} nextCreditOn={nextCreditOn} job={job} interviewHref={interviewHref} />
     </>
   );
 }
@@ -176,7 +178,8 @@ function Failed({ reason }: { reason: string | null }) {
   );
 }
 
-function ActiveRoadmap({ view, nextCreditOn, job, interviewHref }: {
+function ActiveRoadmap({ view, nextCreditOn, job, interviewHref, timezone }: {
+  timezone: string;
   view: RoadmapView; nextCreditOn: string | null; job: ActiveJob | null; interviewHref: string | null;
 }) {
   return (
@@ -187,7 +190,10 @@ function ActiveRoadmap({ view, nextCreditOn, job, interviewHref }: {
           {view.status === "COMPLETED" ? (
             <p className="mt-2 font-semibold text-pine-ink">Roadmap completed</p>
           ) : null}
-          {view.summary ? <p className="mt-3 max-w-[64ch] text-strong leading-relaxed text-ink-2">{view.summary}</p> : null}
+          {view.summary ? <details className="mt-2 max-w-[64ch] text-ink-2">
+            <summary className="cursor-pointer py-2 font-semibold text-pine-ink">About this plan</summary>
+            <p>{view.summary}</p>
+          </details> : null}
         </div>
         {view.rebuilding ? (
           <div className="flex max-w-[720px] flex-col gap-3">
@@ -211,7 +217,7 @@ function ActiveRoadmap({ view, nextCreditOn, job, interviewHref }: {
       <div className="grid items-start gap-10 min-[980px]:grid-cols-[minmax(0,1fr)_minmax(0,340px)] min-[980px]:gap-12">
         <div className="flex min-w-0 flex-col gap-14">
           {view.phases.length ? (
-            <RoadmapPhases phases={view.phases} />
+            <StudyPlanner key={view.id} phases={view.phases} schedule={buildSchedule(view, (date) => localDay(date, timezone), new Date())} />
           ) : (
             <p className="text-strong text-ink-2">This roadmap has no modules yet.</p>
           )}

@@ -31,6 +31,7 @@ export type QuickCheckView =
   | { kind: "job-failed"; error: string };
 
 export type RoadmapItemView = {
+  tasks: (import("@/modules/learning/types").TaskSummary & { completedAt: Date | null })[];
   id: string;
   phase: number;
   order: number;

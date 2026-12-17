@@ -36,8 +36,8 @@ export function InterviewRoom({ durationMin, startedAt, speaking, take, stream, 
   // Short landscape screens (phones on their side) put the controls beside the interviewer, so End never needs a scroll.
   return (
     <section ref={frame} aria-labelledby="live-room"
-      className="mt-6 w-full max-w-[900px] scroll-mt-2 rounded-card bg-stage p-3 shadow-clay-dark sm:p-5 [@media(max-height:500px)]:grid [@media(max-height:500px)]:grid-cols-[minmax(0,1fr)_minmax(13rem,17rem)] [@media(max-height:500px)]:gap-x-3 [@media(max-height:500px)]:p-3">
-      <header className="flex flex-wrap items-center justify-between gap-3 px-2 pt-1 pb-4 text-on-dark [@media(max-height:500px)]:col-span-full [@media(max-height:500px)]:pb-2">
+      className="mt-6 w-full scroll-mt-2 rounded-card bg-stage p-3 shadow-clay-dark sm:p-5 min-[980px]:grid min-[980px]:grid-cols-[minmax(0,1fr)_minmax(0,320px)] min-[980px]:items-start min-[980px]:gap-x-5 [@media(max-height:500px)]:grid [@media(max-height:500px)]:grid-cols-[minmax(0,1fr)_minmax(13rem,17rem)] [@media(max-height:500px)]:gap-x-3 [@media(max-height:500px)]:p-3">
+      <header className="flex flex-wrap items-center justify-between gap-3 px-2 pt-1 pb-4 text-on-dark min-[980px]:col-span-full [@media(max-height:500px)]:col-span-full [@media(max-height:500px)]:pb-2">
         <h1 tabIndex={-1} ref={heading} id="live-room" className="text-lede font-bold outline-none">Mock interview</h1>
         <p className="flex items-center gap-2 rounded-full bg-pine-key px-3 py-1.5 text-meta font-semibold tabular-nums">
           <span aria-hidden="true" className="size-2 rounded-full bg-coral" />
@@ -51,9 +51,9 @@ export function InterviewRoom({ durationMin, startedAt, speaking, take, stream, 
           <CameraPreview stream={stream} />
         </div>
       </div>
-      <div className="space-y-3 pt-3 [@media(max-height:500px)]:pt-0">
+      <div className="space-y-3 pt-3 min-[980px]:pt-0 [@media(max-height:500px)]:pt-0">
         {captions ? (
-          <div className="[@media(max-height:500px)]:max-h-[calc(100dvh-15rem)] [@media(max-height:500px)]:overflow-y-auto">
+          <div className="min-[980px]:[&>section]:min-h-40 [@media(max-height:500px)]:max-h-[calc(100dvh-15rem)] [@media(max-height:500px)]:overflow-y-auto">
             <CaptionStrip final={final} partial={partial} />
           </div>
         ) : null}

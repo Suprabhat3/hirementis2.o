@@ -10,7 +10,10 @@ import type { TodayView } from "@/modules/learning/queries";
 export function TodayTasks({ today }: { today: TodayView }) {
   return (
     <section aria-labelledby="today-title" className="flex flex-col gap-3">
-      <h2 id="today-title" className="text-title leading-tight font-bold text-ink">Today</h2>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="today-title" className="text-title leading-tight font-bold text-ink">Up next</h2>
+        <Link className="quiet-link inline-flex min-h-11 items-center" href="/roadmap">Today’s plan</Link>
+      </div>
       <TodayBody today={today} />
     </section>
   );

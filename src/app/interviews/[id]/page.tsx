@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { Illustration } from "@/components/art/illustration";
+import { HEADLINE } from "@/components/app/app-shell";
+import { HowItWorks, InterviewColumns, InterviewFacts, type InterviewStep } from "@/components/interview/interview-rail";
 import { BackLink, LearningFallback } from "@/components/learning/learning-shell";
 import { AutoRefresh } from "@/components/roadmap/auto-refresh";
 import { getDatabase } from "@/lib/db";
@@ -62,6 +64,17 @@ async function InterviewDetails({ params }: Props) {
     );
   }
 
+  const step: InterviewStep | undefined = ({ PLANNING: 1, READY: 2, IN_PROGRESS: 3, PROCESSING: 4, COMPLETED: 4 } as const)[
+    interview.status as "PLANNING"
+  ];
+  const facts = [
+    { term: "Type", value: interviewTypeLabel(interview.type) },
+    { term: "Length", value: `${interview.durationMin} minutes` },
+    ...(interview.focus ? [{ term: "Focus", value: interview.focus }] : []),
+    { term: "Status", value: interviewStatusLabel(interview.status) },
+    { term: "Credit", value: refunded ? "Given back" : settled ? "1 used" : "1 reserved" },
+  ];
+
   return (
     <>
       <BackLink href="/interviews">Back to interviews</BackLink>
@@ -69,10 +82,11 @@ async function InterviewDetails({ params }: Props) {
         <InterviewLobby id={id} type={interview.type} focus={interview.focus} durationMin={interview.durationMin}
           attempts={interview.connectAttempts} callPending={Boolean(interview.callToken)} />
       ) : (
-        <div className="mt-6 flex w-full max-w-[760px] flex-col gap-5">
+        <InterviewColumns railLabel="About this interview"
+          rail={<><InterviewFacts facts={facts} />{step ? <HowItWorks current={step} /> : null}</>}>
           <header>
-            <h1 className="text-figure leading-snug font-bold tracking-tight text-ink sm:text-4xl">{title}</h1>
-            <p className="mt-2 wrap-anywhere text-ink-2">{description}</p>
+            <h1 className={`${HEADLINE} wrap-anywhere`}>{title}</h1>
+            <p className="mt-3 text-strong wrap-anywhere text-ink-2">{description}</p>
           </header>
           <section className="space-y-3 rounded-paper bg-paper p-5 sm:p-6">
             {interview.status === "PLANNING" ? (
@@ -161,7 +175,7 @@ async function InterviewDetails({ params }: Props) {
               ) : <p className="text-ink-2">There’s no transcript for this call.</p>}
             </section>
           ) : null}
-        </div>
+        </InterviewColumns>
       )}
     </>
   );

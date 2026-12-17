@@ -64,7 +64,8 @@ export type ItemView = {
 export type TaskView = TaskSummary & {
   itemId: string;
   itemTitle: string;
-  nextTaskId: string | null;
+  steps: TaskSummary[];
+  moduleComplete: boolean;
   canSubmit: boolean;
   canReport: boolean;
   shared: boolean;

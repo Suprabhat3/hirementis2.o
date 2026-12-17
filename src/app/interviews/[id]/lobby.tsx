@@ -5,6 +5,8 @@ import { AlertCircleIcon } from "@hugeicons/core-free-icons";
 import { useActionState, useEffect, useRef, useState } from "react";
 
 import { CameraPreview } from "@/components/interview/camera-preview";
+import { HEADLINE } from "@/components/app/headline";
+import { HowItWorks, InterviewColumns, InterviewTips } from "@/components/interview/interview-rail";
 import { InterviewerTile } from "@/components/interview/interviewer-tile";
 import { MicCheck, stopMedia } from "@/components/interview/mic-check";
 import { AutoRefresh } from "@/components/roadmap/auto-refresh";
@@ -45,13 +47,15 @@ function SavingScreen({ durationMin, connectionLost }: { durationMin: number; co
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus(), []);
   return (
-    <section className="mt-6 max-w-[640px] rounded-paper bg-paper p-6" role="status">
-      <h1 ref={heading} tabIndex={-1} className="text-title leading-snug font-bold text-ink outline-none">
-        {connectionLost ? "Connection lost — saving your interview" : "Saving your interview"}
-      </h1>
-      <p className="mt-2 text-ink-2">Your transcript will appear here once it’s ready.</p>
-      <AutoRefresh giveUpMs={(durationMin + 25) * 60_000} stalledMessage="Saving is taking longer than usual. Refresh to check again." />
-    </section>
+    <InterviewColumns railLabel="Where this interview is" rail={<HowItWorks current={4} />}>
+      <section className="rounded-paper bg-paper p-6 shadow-paper sm:p-8" role="status">
+        <h1 ref={heading} tabIndex={-1} className="text-title leading-snug font-bold text-ink outline-none">
+          {connectionLost ? "Connection lost — saving your interview" : "Saving your interview"}
+        </h1>
+        <p className="mt-2 text-ink-2">Your transcript will appear here once it’s ready, then we write your report.</p>
+        <AutoRefresh giveUpMs={(durationMin + 25) * 60_000} stalledMessage="Saving is taking longer than usual. Refresh to check again." />
+      </section>
+    </InterviewColumns>
   );
 }
 
@@ -230,13 +234,16 @@ export function InterviewLobby({ id, type, focus, durationMin, attempts, callPen
 
   const connecting = phase === "connecting";
   return (
-    <div className="mt-6 grid w-full max-w-[900px] items-start gap-6 lg:grid-cols-[1fr_22rem]">
-      <div>
-        <h1 className="text-figure leading-snug font-bold tracking-tight text-ink">Interview lobby</h1>
-        <p className="mt-2 wrap-anywhere text-ink-2">{interviewTypeLabel(type)} · {durationMin} minutes{focus ? ` · ${focus}` : ""}</p>
-        <div className="mt-5"><InterviewerTile speaking={false} take={1} animate={false} /></div>
+    <div className="mt-6 grid w-full items-start gap-8 min-[980px]:grid-cols-[minmax(0,1fr)_minmax(0,380px)] min-[980px]:gap-12">
+      <div className="flex min-w-0 flex-col gap-6">
+        <div>
+          <h1 className={HEADLINE}>Interview lobby</h1>
+          <p className="mt-3 text-strong wrap-anywhere text-ink-2">{interviewTypeLabel(type)} · {durationMin} minutes{focus ? ` · ${focus}` : ""}</p>
+        </div>
+        <InterviewerTile speaking={false} take={1} animate={false} />
+        <div className="hidden min-[980px]:block"><InterviewTips /></div>
       </div>
-      <section aria-labelledby="setup-heading" className="flex flex-col gap-4 rounded-paper bg-paper p-5 sm:p-6">
+      <section aria-labelledby="setup-heading" className="flex flex-col gap-4 rounded-paper bg-paper p-5 shadow-paper sm:p-6 min-[980px]:sticky min-[980px]:top-8">
         <h2 id="setup-heading" className="text-heading leading-snug font-bold text-ink">Check your setup</h2>
         <MicCheck disabled={connecting} />
         <div className="space-y-2">

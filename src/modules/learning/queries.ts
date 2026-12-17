@@ -11,14 +11,14 @@ import { readFocus, readPlan } from "@/modules/roadmap/context";
 import { ADAPT, PREPARE_RETRY_MS } from "./config";
 import type { GradeFeedback, ItemView, TaskSummary, TaskView } from "./types";
 
-const taskSelect = {
+export const taskSelect = {
   id: true, type: true, order: true, status: true, required: true, reason: true, content: true, xp: true,
   interviewSessionId: true, libraryUnit: { select: { title: true } },
 } satisfies Prisma.TaskSelect;
 
 type SummaryRow = Prisma.TaskGetPayload<{ select: typeof taskSelect }>;
 
-function summarise(task: SummaryRow): TaskSummary {
+export function summarise(task: SummaryRow): TaskSummary {
   const content = personalTaskSchema.safeParse(task.content).data;
   const sharedMinutes = { LESSON: 15, QUIZ: 10, FLASHCARDS: 5, PROJECT: 90, WRITTEN: 20, PRACTICE: 20 };
   return {
@@ -122,10 +122,10 @@ export async function loadTaskView(userId: string, itemId: string, taskId: strin
     },
   });
   if (!task) return null;
-  const next = await db.task.findFirst({
-    where: { roadmapItemId: itemId, order: { gt: task.order } },
+  const steps = await db.task.findMany({
+    where: { roadmapItemId: itemId },
     orderBy: { order: "asc" },
-    select: { id: true },
+    select: taskSelect,
   });
   const active = task.roadmapItem.roadmap.status === "ACTIVE";
   const shared = task.libraryUnit !== null;
@@ -133,7 +133,8 @@ export async function loadTaskView(userId: string, itemId: string, taskId: strin
     ...summarise(task),
     itemId,
     itemTitle: task.roadmapItem.libraryModule.title,
-    nextTaskId: next?.id ?? null,
+    steps: steps.map(summarise),
+    moduleComplete: task.roadmapItem.status === "COMPLETED",
     canSubmit: active && task.roadmapItem.status !== "SKIPPED" && task.status !== "SKIPPED",
     canReport: active && shared,
     shared,
@@ -202,7 +203,7 @@ export async function loadTodayView(userId: string, roadmapId: string, limit = 3
       status: { in: ["TODO", "IN_PROGRESS"] },
       roadmapItem: { status: "IN_PROGRESS", roadmap: where },
     },
-    orderBy: [{ roadmapItem: { order: "asc" } }, { order: "asc" }],
+    orderBy: [{ required: "desc" }, { roadmapItem: { order: "asc" } }, { order: "asc" }],
     take: limit,
     select: {
       ...taskSelect,

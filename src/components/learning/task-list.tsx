@@ -4,6 +4,7 @@ import type { TaskType } from "@/generated/prisma/enums";
 import type { ItemView, TaskSummary } from "@/modules/learning/types";
 
 import { TASK_STATUS_LABELS, TaskStatusChip } from "./status-chip";
+import { TaskProgress } from "./task-progress";
 
 export { TASK_STATUS_LABELS };
 
@@ -27,7 +28,8 @@ export function TaskList({ item }: { item: ItemView }) {
     <div className="flex flex-col gap-8">
       {item.status === "COMPLETED" ? (
         <section aria-labelledby="item-finished" className="rounded-paper bg-mint-wash p-5 text-pine-ink sm:p-6">
-          <h2 id="item-finished" className="text-title leading-tight font-bold">Item complete</h2>
+          <h2 id="item-finished" className="text-title leading-tight font-bold">Module complete</h2>
+          <Link className="quiet-link inline-flex min-h-11 items-center" href="/roadmap">Return to my path</Link>
           {required.length ? <p className="mt-1">You finished all {required.length} required {required.length === 1 ? "task" : "tasks"}.</p> : null}
           {item.scores.length ? (
             <div className="mt-3">
@@ -58,6 +60,8 @@ export function TaskList({ item }: { item: ItemView }) {
               </p>
             ) : null}
           </div>
+          <TaskProgress done={done} total={required.length} />
+          {item.status === "IN_PROGRESS" && <p className="mt-2 text-ui text-ink-2">Finish the required tasks to complete this module. Optional practice won’t hold you back.</p>}
           <TaskRows itemId={item.id} tasks={tasks} />
         </section>
       ) : null}

@@ -108,7 +108,7 @@ function ItemBody({ item }: { item: ItemView }) {
   }
 
   if (item.status === "AVAILABLE") {
-    return <ActionForm action={startItem.bind(null, item.id)} label="Start this item" pendingLabel="Starting…" primary />;
+    return <ActionForm action={startItem.bind(null, item.id)} label="Start module" pendingLabel="Starting…" primary />;
   }
 
   if (item.prepareStatus === "READY" && item.tasks.length) return <TaskList item={item} />;

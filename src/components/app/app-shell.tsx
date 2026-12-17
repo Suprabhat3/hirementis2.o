@@ -29,8 +29,7 @@ export function BackLink({ href, children }: { href: string; children: ReactNode
   );
 }
 
-/** Page title style shared by app pages (DESIGN.md › Headline). */
-export const HEADLINE = "text-[clamp(2rem,4vw,3rem)] leading-[1.04] font-bold tracking-[-0.03em] text-ink";
+export { HEADLINE } from "./headline";
 
 /**
  * A loading placeholder: the shapes are decorative, the sentence is for

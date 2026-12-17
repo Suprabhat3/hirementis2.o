@@ -28,7 +28,7 @@ export function NewInterviewForm({ topics, selectedItem, lengths, presetType, pr
   const [state, action, pending] = useActionState(createInterview, null);
   return (
     <form action={action} className="mt-6 flex flex-col items-start gap-5 rounded-paper bg-paper p-5 sm:p-7">
-      <fieldset disabled={pending} className="w-full space-y-2">
+      <fieldset disabled={pending} className="grid w-full gap-2 sm:grid-cols-[repeat(auto-fit,minmax(180px,1fr))]">
         <legend className={legend}>Interview type</legend>
         {INTERVIEW_TYPES.filter((option) => option !== "COMPANY" || job).map((option) => (
           <label className="flex min-h-11 items-center gap-3 rounded-well bg-sunken px-3 text-ink" key={option}>

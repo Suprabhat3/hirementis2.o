@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { HEADLINE } from "@/components/app/app-shell";
+import { HowItWorks, InterviewColumns, InterviewTips } from "@/components/interview/interview-rail";
 import { BackLink, LearningFallback } from "@/components/learning/learning-shell";
 import { getInterviewProvider } from "@/lib/interview-provider";
 import { PLAN_LIMITS } from "@/modules/credits/plans";
@@ -38,33 +40,35 @@ async function NewInterview({ searchParams }: Props) {
   return (
     <>
       <BackLink href="/interviews">Back to interviews</BackLink>
-      <div className="mt-6 w-full max-w-[640px]">
-        <h1 className="text-4xl font-bold tracking-tight text-ink">New interview</h1>
-        <p className="mt-3 text-ink-2">{available ? interviewCreditLine(balance, user.timezone) : VAPI_UNAVAILABLE}</p>
-        {open ? (
-          <p className="mt-5 rounded-paper bg-paper p-5 text-ink-2">
-            You already have an interview open. <Link className="quiet-link" href={`/interviews/${open.id}`}>View current interview</Link>
-          </p>
-        ) : available && balance.interviews.left > 0 ? (
-          <>
-            {selected && !selectedItem ? <p className="mt-3 text-ink-2">That roadmap item is no longer available. Choose another topic below.</p> : null}
-            {presetType === "COMPANY" && !job ? (
-              <p className="mt-3 text-ink-2">
-                Job-specific practice needs a job description on your goal. <Link className="quiet-link" href="/roadmap/new?from=job">Add one</Link>, or choose another type below.
-              </p>
-            ) : null}
-            <NewInterviewForm
-              topics={topics.map(({ id, libraryModule }) => ({ id, title: libraryModule.title }))}
-              selectedItem={selectedItem}
-              presetType={presetType === "COMPANY" && !job ? undefined : presetType}
-              job={job ? { label: job.label, skills: job.job.skills.filter((skill) => skill.importance !== "PREFERRED").map((skill) => skill.name).slice(0, 6) } : null}
-              presetTopic={presetTopic}
-              presetMinutes={presetMinutes}
-              lengths={INTERVIEW_LENGTHS.filter((length) => length <= PLAN_LIMITS[balance.plan].interviewMaxMinutes)}
-            />
-          </>
-        ) : null}
-      </div>
+      <InterviewColumns railLabel="About mock interviews" rail={<><HowItWorks /><InterviewTips /></>}>
+        <div>
+          <h1 className={HEADLINE}>New interview</h1>
+          <p className="mt-3 text-strong text-ink-2">{available ? interviewCreditLine(balance, user.timezone) : VAPI_UNAVAILABLE}</p>
+          {open ? (
+            <p className="mt-5 rounded-paper bg-paper p-5 text-ink-2">
+              You already have an interview open. <Link className="quiet-link" href={`/interviews/${open.id}`}>View current interview</Link>
+            </p>
+          ) : available && balance.interviews.left > 0 ? (
+            <>
+              {selected && !selectedItem ? <p className="mt-3 text-ink-2">That roadmap item is no longer available. Choose another topic below.</p> : null}
+              {presetType === "COMPANY" && !job ? (
+                <p className="mt-3 text-ink-2">
+                  Job-specific practice needs a job description on your goal. <Link className="quiet-link" href="/roadmap/new?from=job">Add one</Link>, or choose another type below.
+                </p>
+              ) : null}
+              <NewInterviewForm
+                topics={topics.map(({ id, libraryModule }) => ({ id, title: libraryModule.title }))}
+                selectedItem={selectedItem}
+                presetType={presetType === "COMPANY" && !job ? undefined : presetType}
+                job={job ? { label: job.label, skills: job.job.skills.filter((skill) => skill.importance !== "PREFERRED").map((skill) => skill.name).slice(0, 6) } : null}
+                presetTopic={presetTopic}
+                presetMinutes={presetMinutes}
+                lengths={INTERVIEW_LENGTHS.filter((length) => length <= PLAN_LIMITS[balance.plan].interviewMaxMinutes)}
+              />
+            </>
+          ) : null}
+        </div>
+      </InterviewColumns>
     </>
   );
 }

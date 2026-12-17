@@ -96,42 +96,48 @@ type Shown = Exclude<QuickCheckView, { kind: "no-goal" | "has-roadmap" | "readin
 /** The post is being read by jd.parse; the questions are written from it, so they wait. */
 function ReadingJob() {
   return (
-    <div className="mt-3 flex max-w-[640px] flex-col gap-6">
-      <p className="max-w-[60ch] text-strong text-ink-2">
-        Your questions are written from the job, so we read it first.
-      </p>
-      <section
-        aria-labelledby="reading-job"
-        className="flex flex-col items-start gap-5 rounded-card bg-raised p-6 shadow-clay-2 sm:flex-row sm:items-center sm:p-8 forced-colors:border forced-colors:border-[CanvasText]"
-      >
-        <Illustration name="import-reading" className="w-40 shrink-0" />
-        <div>
-          <h2 id="reading-job" className="text-heading leading-tight font-bold text-ink">
-            Reading your job description
-          </h2>
-          <p className="mt-2 text-body leading-relaxed text-ink-2">
-            We’re picking out what the job involves, the skills it asks for and what its interviews are likely to probe.
-            This takes about half a minute.
-          </p>
-        </div>
-      </section>
-      <AutoRefresh stalledMessage="This is taking longer than usual. Refresh to check again. If it doesn’t finish, you can save the job description again." />
+    <div className="mt-3 grid items-center gap-10 min-[980px]:grid-cols-[minmax(0,640px)_minmax(0,1fr)] min-[980px]:gap-14">
+      <div className="flex flex-col gap-6">
+        <p className="max-w-[60ch] text-strong text-ink-2">
+          Your questions are written from the job, so we read it first.
+        </p>
+        <section
+          aria-labelledby="reading-job"
+          className="flex flex-col items-start gap-5 rounded-card bg-raised p-6 shadow-clay-2 sm:flex-row sm:items-center sm:p-8 forced-colors:border forced-colors:border-[CanvasText]"
+        >
+          <Illustration name="import-reading" className="w-40 shrink-0 min-[980px]:hidden" />
+          <div>
+            <h2 id="reading-job" className="text-heading leading-tight font-bold text-ink">
+              Reading your job description
+            </h2>
+            <p className="mt-2 text-body leading-relaxed text-ink-2">
+              We’re picking out what the job involves, the skills it asks for and what its interviews are likely to probe.
+              This takes about half a minute.
+            </p>
+          </div>
+        </section>
+        <AutoRefresh stalledMessage="This is taking longer than usual. Refresh to check again. If it doesn’t finish, you can save the job description again." />
+      </div>
+      <Illustration name="import-reading" className="mx-auto hidden max-w-[320px] min-[980px]:block" />
     </div>
   );
 }
 
 function JobFailed({ error }: { error: string }) {
   return (
-    <div className="mt-6 flex max-w-[640px] flex-col items-start gap-5">
-      <div className="flex items-start gap-3 rounded-well border-2 border-copper bg-copper-wash px-4 py-3 text-body leading-snug text-copper-ink">
-        <Icon icon={Alert02Icon} className="mt-0.5 shrink-0" aria-hidden="true" />
-        <p className="font-semibold">{error}</p>
+    <div className="mt-6 grid items-center gap-10 min-[980px]:grid-cols-[minmax(0,640px)_minmax(0,1fr)] min-[980px]:gap-14">
+      <div className="flex flex-col items-start gap-5">
+        <div className="flex items-start gap-3 rounded-well border-2 border-copper bg-copper-wash px-4 py-3 text-body leading-snug text-copper-ink">
+          <Icon icon={Alert02Icon} className="mt-0.5 shrink-0" aria-hidden="true" />
+          <p className="font-semibold">{error}</p>
+        </div>
+        <p className="text-strong text-ink-2">Nothing was used. Your text is kept, so you can check it and save it again.</p>
+        <Link href="/roadmap/new?from=job" className="btn btn-pine">
+          <Icon icon={PencilEdit02Icon} aria-hidden="true" />
+          Check the job description
+        </Link>
       </div>
-      <p className="text-strong text-ink-2">Nothing was used. Your text is kept, so you can check it and save it again.</p>
-      <Link href="/roadmap/new?from=job" className="btn btn-pine">
-        <Icon icon={PencilEdit02Icon} aria-hidden="true" />
-        Check the job description
-      </Link>
+      <Illustration name="state-error" className="mx-auto hidden max-w-70 min-[980px]:block" />
     </div>
   );
 }
@@ -176,7 +182,7 @@ function GoalCard({ check }: { check: Shown }) {
       <h2 id="goal-title" className="field-label">
         Your goal
       </h2>
-      <p className="mt-1.5 text-[clamp(1.375rem,2.2vw,1.625rem)] leading-[1.15] font-bold tracking-[-0.02em] break-words text-ink">
+      <p className="mt-1.5 text-[clamp(1.375rem,2.2vw,1.625rem)] leading-[1.15] font-bold tracking-[-0.02em] wrap-break-word text-ink">
         {check.goal.targetRole}
       </p>
       {check.goal.job ? <JobSummary job={check.goal.job} className="mt-4" /> : null}
