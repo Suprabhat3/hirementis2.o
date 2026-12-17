@@ -15,10 +15,14 @@ import { recentFeedback } from "@/modules/feedback/queries";
 import { loadStats } from "@/modules/gamification/queries";
 import { loadActiveGoal } from "@/modules/goals/queries";
 import { interviewCreditLine, suggestedInterview } from "@/modules/interviews/queries";
-import { loadTodayView } from "@/modules/learning/queries";
+import { localDay } from "@/modules/gamification/streak";
+import { buildSchedule } from "@/modules/roadmap/schedule";
+import { loadCoach } from "./coach-data";
+import { Readiness, Reflection } from "./reflection";
+import { Revision } from "./revision";
 import { ONBOARDING_COMPLETE } from "@/modules/onboarding/steps";
 import { loadProfileSummary } from "@/modules/profile/queries";
-import { loadRoadmapSummary } from "@/modules/roadmap/queries";
+import { loadRoadmapSummary, loadRoadmapView } from "@/modules/roadmap/queries";
 
 import { DashboardRail, ProfileSheet } from "./profile-summary";
 import { TodayTasks } from "./today-tasks";
@@ -82,19 +86,53 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/dashboard
     recentFeedback(userId),
   ]);
   const learning = roadmap?.status === "ACTIVE";
-  const today = learning ? await loadTodayView(userId, roadmap.id) : null;
+  const now = new Date();
+  const today = localDay(now, user.timezone);
+  const [view, coach] = await Promise.all([
+    learning ? loadRoadmapView(userId) : null,
+    loadCoach(
+      userId,
+      goal?.id,
+      learning || roadmap?.status === "COMPLETED" ? roadmap?.id : undefined,
+      user.timezone,
+      today,
+    ),
+  ]);
+  const schedule = view ? buildSchedule(view, (date) => localDay(date, user.timezone), now) : null;
+  const sessions = schedule?.days[today] ?? [];
+  const pending = Object.values(schedule?.days ?? {})
+    .flat()
+    .filter((s) => !s.done);
+  const upcoming = pending.find((s) => !s.locked);
   const firstName = user.name.split(" ")[0];
   const showStats = learning || stats.totalXp > 0;
-  const hasNow = Boolean(today || suggestion || feedback);
+  const hasNow = Boolean(
+    learning ||
+    suggestion ||
+    feedback ||
+    coach.skills.length ||
+    roadmap?.status === "COMPLETED" ||
+    coach.week.some((d) => d.tasks + d.calls),
+  );
 
   return (
     <div className="flex flex-col gap-10">
-      <div className={`grid items-end gap-6 ${showStats ? "min-[980px]:grid-cols-[minmax(0,1fr)_minmax(0,400px)] min-[980px]:gap-10" : ""}`}>
+      <div
+        className={`grid items-end gap-6 ${showStats ? "min-[980px]:grid-cols-[minmax(0,1fr)_minmax(0,400px)] min-[980px]:gap-10" : ""}`}
+      >
         <div>
+          <p className="mb-2 text-ui font-semibold text-pine-ink">
+            {new Date(today).toLocaleDateString("en-GB", {
+              weekday: "long",
+              day: "numeric",
+              month: "long",
+              timeZone: "UTC",
+            })}
+          </p>
           <h1 className={HEADLINE}>{firstName ? `Hi, ${firstName}.` : "Your profile"}</h1>
           <p className="mt-3 max-w-[60ch] text-strong text-ink-2">
             {roadmap?.status === "ACTIVE"
-              ? "Your roadmap is ready. It was planned from your goal and your profile, so keep your profile current."
+              ? `Here’s your preparation plan for ${goal?.targetRole || roadmap.title}.`
               : goal
                 ? "Your goal is set. Your roadmap is planned from it and your profile, so keep your profile current."
                 : "This is everything saved in your profile. Your roadmap will be built from it, so keep it current."}
@@ -113,7 +151,16 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/dashboard
       >
         {hasNow ? (
           <div className="flex min-w-0 flex-col gap-8 [grid-area:now]">
-            {today ? <TodayTasks today={today} /> : null}
+            {schedule && (
+              <TodayTasks
+                sessions={sessions}
+                phase={roadmap?.currentPhase ?? null}
+                upcoming={pending.find((s) => !sessions.includes(s))}
+              />
+            )}
+            <Revision cards={coach.cards} today={today} />
+            <Readiness skills={coach.skills} />
+            <Reflection week={coach.week} skills={coach.skills} next={upcoming} />
             {suggestion ? (
               <InterviewSuggestion
                 itemId={suggestion.id}

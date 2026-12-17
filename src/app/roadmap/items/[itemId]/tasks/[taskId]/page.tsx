@@ -82,7 +82,7 @@ async function TaskDetails({ params }: { params: Params }) {
               </div>
             )}
           </header>
-          <TaskContent task={task} itemHref={itemHref} />
+          <TaskContent key={task.id} task={task} itemHref={itemHref} />
           {task.status === "COMPLETED" && (
             <section className="flex flex-wrap items-center justify-between gap-4 border-t border-line pt-6">
               <div className="min-w-0 flex-1 basis-52">
@@ -213,38 +213,34 @@ function TaskContent({ task, itemHref }: { task: TaskView; itemHref: string }) {
       );
     default: {
       const lastGrade = feedback?.kind === "ai" ? feedback : null;
-      return (
-        <>
-          <TaskBrief content={content} showChecklist={!canSubmit || content.type !== "PROJECT"} />
-          {content.type === "PROJECT" ? (
-            <ProjectForm taskId={task.id} checklist={content.checklist} lastGrade={lastGrade} canSubmit={canSubmit} />
-          ) : (
-            <WrittenForm action={submitWritten.bind(null, task.id)} lastGrade={lastGrade} canSubmit={canSubmit} />
-          )}
-        </>
+      const brief = <TaskBrief content={content} />;
+      return content.type === "PROJECT" ? (
+        <ProjectForm taskId={task.id} brief={brief} checklist={content.checklist} lastGrade={lastGrade} canSubmit={canSubmit} />
+      ) : (
+        <WrittenForm action={submitWritten.bind(null, task.id)} brief={brief} lastGrade={lastGrade} canSubmit={canSubmit} />
       );
     }
   }
 }
 
-function TaskBrief({ content, showChecklist }: { content: PersonalTask; showChecklist: boolean }) {
+function TaskBrief({ content }: { content: PersonalTask }) {
   return (
     <section
       aria-label="Task instructions"
-      className="flex min-w-0 flex-col gap-5 rounded-paper bg-paper p-5 shadow-paper sm:p-6"
+      className="flex min-w-0 flex-col gap-5"
     >
       <Markdown headingLevel={2}>{content.brief}</Markdown>
       {content.steps.length ? (
         <div>
           <h2 className="text-lede leading-snug font-bold text-ink">Steps</h2>
-          <ol className="mt-1 list-decimal space-y-1 pl-5 wrap-anywhere text-ink-2">
+          <ol className="mt-3 list-decimal space-y-3 pl-5 wrap-anywhere text-ink-2 marker:font-bold marker:text-pine-ink">
             {content.steps.map((step, index) => (
               <li key={index}>{step}</li>
             ))}
           </ol>
         </div>
       ) : null}
-      {showChecklist && content.checklist.length ? (
+      {content.checklist.length ? (
         <div>
           <h2 className="text-lede leading-snug font-bold text-ink">Checklist</h2>
           <ul className="mt-1 list-disc space-y-1 pl-5 wrap-anywhere text-ink-2">

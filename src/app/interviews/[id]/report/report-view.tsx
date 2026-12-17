@@ -11,7 +11,8 @@ import { formatScore, skillKey, verdictFor, verdictLabel } from "@/modules/feedb
 import type { Verdict } from "@/modules/feedback/config";
 import { formatTime, interviewTypeLabel } from "@/modules/interviews/config";
 
-import { AudioBar, PlaybackProvider, PlayFrom, SyncedTranscript, type TranscriptLine } from "./playback";
+import { AnswerReview } from "./answer-review";
+import { AudioBar, PlaybackProvider, SyncedTranscript, type TranscriptLine } from "./playback";
 
 const verdictArt: Record<Verdict, ArtName> = {
   STRONG: "report-verdict-strong",
@@ -152,17 +153,13 @@ function TryNext({ report }: { report: DoneReport }) {
 function Questions({ report }: { report: DoneReport }) {
   return (
     <Section id="questions-title" title="Question by question">
-      <ol className="divide-y divide-line rounded-paper bg-paper px-5 shadow-paper sm:px-8 forced-colors:border forced-colors:border-[CanvasText]">
-        {report.items.map((item, index) => (
-          <li key={item.id} className="flex flex-col gap-4 py-6">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <h3 className="min-w-0 flex-1 basis-60">
-                <span className="block text-sm font-semibold text-ink-3">Question {index + 1}</span>
-                <span className="mt-1 block font-sans text-lede leading-snug font-semibold wrap-anywhere text-ink">{item.question}</span>
-              </h3>
-              <ScoreTag score={item.score} />
-            </div>
-            <dl className="flex flex-col gap-3 leading-relaxed">
+      <AnswerReview answers={report.items.map(item => ({
+        question: item.question,
+        score: item.score,
+        startMs: item.startMs,
+        missing: item.missing,
+        idealAnswer: item.idealAnswer,
+        feedback: <dl className="flex flex-col gap-3 leading-relaxed">
               <div>
                 <dt className="text-sm font-bold text-ink">Your answer</dt>
                 <dd className="text-ink-2">{item.answerSummary}</dd>
@@ -182,16 +179,7 @@ function Questions({ report }: { report: DoneReport }) {
                 </div>
               ) : null}
             </dl>
-            <details className="group rounded-well bg-paper-tint px-4 py-1 open:pb-4">
-              <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-pine-ink marker:text-pine">
-                <span className="ml-1">A strong answer</span>
-              </summary>
-              <p className="mt-1 leading-relaxed whitespace-pre-wrap text-ink-2">{item.idealAnswer}</p>
-            </details>
-            <div><PlayFrom ms={item.startMs} /></div>
-          </li>
-        ))}
-      </ol>
+      }))} />
       {report.notReached.length ? (
         <div className="rounded-paper bg-sunken/60 p-5 sm:p-6">
           <h3 className="font-sans font-bold text-ink">Not reached in this call</h3>

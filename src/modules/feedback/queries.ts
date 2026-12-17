@@ -8,7 +8,7 @@ import { getDatabase } from "@/lib/db";
 import { REPORT } from "./config";
 import { deliveryMetricsSchema } from "./delivery";
 
-const skillScoresSchema = z.array(z.object({ name: z.string(), score: z.number(), evidence: z.string() }));
+export const skillScoresSchema = z.array(z.object({ name: z.string(), score: z.number(), evidence: z.string() }));
 const improvementsSchema = z.array(z.object({ point: z.string(), how: z.string() }));
 const stringsSchema = z.array(z.string());
 

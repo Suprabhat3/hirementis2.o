@@ -2,86 +2,96 @@ import Link from "next/link";
 import { ArrowRight02Icon } from "@hugeicons/core-free-icons";
 
 import { Illustration } from "@/components/art/illustration";
-import { TASK_STATUS_LABELS, TASK_TYPE_LABELS } from "@/components/learning/task-list";
 import { Icon } from "@/components/ui/icon";
-import type { TodayView } from "@/modules/learning/queries";
+import type { Session } from "@/modules/roadmap/schedule";
 
-/** "Today": what to do next on the active roadmap (PHASE_6_PLAN § 5.1). */
-export function TodayTasks({ today }: { today: TodayView }) {
-  return (
-    <section aria-labelledby="today-title" className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="today-title" className="text-title leading-tight font-bold text-ink">Up next</h2>
-        <Link className="quiet-link inline-flex min-h-11 items-center" href="/roadmap">Today’s plan</Link>
-      </div>
-      <TodayBody today={today} />
-    </section>
-  );
+export function sessionHref(item: Session) {
+  return `/roadmap/items/${item.itemId}` + (item.taskId ? `/tasks/${item.taskId}` : "");
 }
 
-function TodayBody({ today }: { today: TodayView }) {
-  switch (today.kind) {
-    case "tasks":
-      return (
-        <ol className="divide-y divide-line rounded-paper bg-paper shadow-paper forced-colors:border forced-colors:border-[CanvasText]">
-          {today.tasks.map((task) => (
-            // The title link stretches over the row, so the whole row opens the task.
-            <li
-              key={task.id}
-              className="relative flex flex-wrap items-start justify-between gap-x-5 gap-y-2 px-4 py-4 transition-colors first:rounded-t-paper last:rounded-b-paper has-[a:hover]:bg-paper-tint sm:px-6"
-            >
-              <div className="min-w-0 flex-1 basis-56">
-                <Link
-                  href={`/roadmap/items/${task.itemId}/tasks/${task.id}`}
-                  className="quiet-link inline-block rounded text-body font-semibold wrap-anywhere after:absolute after:inset-0 after:rounded-[inherit]"
-                >
-                  {task.title}
-                </Link>
-                <p className="mt-1 text-label font-medium text-ink-2 wrap-anywhere">
-                  {task.itemTitle} · {TASK_TYPE_LABELS[task.type]} · about {task.estMinutes} min
-                </p>
-              </div>
-              <p className="shrink-0 text-label font-semibold text-ink-2 tabular-nums">
-                {task.status === "IN_PROGRESS" ? `${TASK_STATUS_LABELS.IN_PROGRESS} · ` : ""}
-                <span className="text-amber-ink">+{task.xp} XP</span>
-              </p>
-            </li>
-          ))}
-        </ol>
-      );
-    case "start":
-      return (
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-4 rounded-paper bg-paper p-5 shadow-paper sm:p-6 forced-colors:border forced-colors:border-[CanvasText]">
-          <Illustration name="dashboard-next-step" className="hidden w-28 shrink-0 sm:block" />
-          <div className="min-w-0 flex-1 basis-52">
-            <h3 className="text-lede font-bold wrap-anywhere text-ink">{today.item.title}</h3>
-            <p className="mt-1 text-label font-medium text-ink-2 tabular-nums">
-              Next on your roadmap
-              {today.item.estHours ? ` · about ${Math.round(today.item.estHours * 10) / 10} hours` : ""}
+export function TodayTasks({
+  sessions,
+  phase,
+  upcoming,
+}: {
+  sessions: Session[];
+  phase: string | null;
+  upcoming?: Session;
+}) {
+  const remaining = sessions.filter((s) => !s.done && !s.locked);
+  const done = sessions.filter((s) => s.done).length;
+  const next = remaining[0];
+  const minutes = remaining.reduce((sum, s) => sum + s.minutes, 0);
+  return (
+    <section aria-label="Today’s plan" className="rounded-card bg-paper shadow-paper forced-colors:border">
+      <div className="flex items-center justify-between gap-4 rounded-t-card bg-pine p-6 text-white sm:p-8">
+        <div className="min-w-0 space-y-3">
+          <p className="text-ui font-semibold text-on-pine-muted wrap-anywhere">Today’s plan{phase && ` · ${phase}`}</p>
+          <h2 className="text-title font-bold leading-tight wrap-anywhere">
+            {next?.title ?? (done ? "You’re done for today" : "Check your next milestone")}
+          </h2>
+          {next ? (
+            <p>
+              About {minutes} min left today · {done} of {done + remaining.length} done
             </p>
-          </div>
-          <Link href={`/roadmap/items/${today.item.id}`} className="btn btn-pine">
-            Open this item
-            <Icon icon={ArrowRight02Icon} aria-hidden="true" />
+          ) : (
+            <p className="wrap-anywhere">
+              {upcoming ? `Coming up · ${upcoming.title}` : "See your progress and what’s unlocked."}
+            </p>
+          )}
+        </div>
+        <Illustration name={next ? "dashboard-next-step" : "today-done"} className="hidden w-28 shrink-0 sm:block" />
+      </div>
+      <div className="p-5 sm:px-8 sm:py-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          {next && (
+            <Link className="btn btn-pine" href={sessionHref(next)}>
+              {next.taskId ? "Continue learning" : "Open module"}
+              <Icon icon={ArrowRight02Icon} />
+            </Link>
+          )}
+          <Link href="/roadmap" className="quiet-link inline-flex min-h-11 items-center">
+            View full plan
           </Link>
         </div>
-      );
-    case "waiting":
-      return (
-        <div className="flex flex-col items-start gap-4 rounded-paper bg-paper p-5 shadow-paper sm:flex-row sm:items-center sm:p-6 forced-colors:border forced-colors:border-[CanvasText]">
-          <Illustration name="item-locked" className="w-28 shrink-0" />
-          <p className="text-ink-2">
-            Nothing is open right now. The next items unlock when the ones they depend on are done.{" "}
-            <Link href="/roadmap" className="quiet-link">Open my roadmap</Link>
-          </p>
-        </div>
-      );
-    case "done":
-      return (
-        <div className="flex flex-col items-start gap-4 rounded-paper bg-mint-wash p-5 sm:flex-row sm:items-center sm:p-6">
-          <Illustration name="today-done" className="w-28 shrink-0" />
-          <p className="font-semibold text-pine-ink">You’ve finished every item on this roadmap.</p>
-        </div>
-      );
-  }
+        {sessions.length > 0 && (
+          <details className="mt-4 border-t border-line pt-2" open={sessions.length > 1 && sessions.length <= 4}>
+            <summary className="py-2 font-semibold text-pine-ink cursor-pointer">
+              Today’s agenda · {sessions.length}
+            </summary>
+            <ol className="divide-y divide-line">
+              {sessions.map((item, i) => {
+                const row = (
+                  <>
+                    <span className="min-w-0 wrap-anywhere">
+                      <span className="block text-meta font-semibold text-pine-ink">
+                        {item.done ? "Done" : item.locked ? "Locked" : item === next ? "Up next" : "Later"}
+                        {!item.taskId && " · Module estimate"}
+                      </span>
+                      {item.title}
+                    </span>
+                    <span className="shrink-0 text-ui tabular-nums text-ink-2">{item.minutes} min</span>
+                  </>
+                );
+                return (
+                  <li key={i}>
+                    {item.locked ? (
+                      <div className="flex items-center justify-between gap-3 py-3">{row}</div>
+                    ) : (
+                      <Link
+                        className="flex items-center justify-between gap-3 py-3 hover:underline"
+                        href={sessionHref(item)}
+                      >
+                        {row}
+                      </Link>
+                    )}
+                  </li>
+                );
+              })}
+            </ol>
+          </details>
+        )}
+      </div>
+    </section>
+  );
 }

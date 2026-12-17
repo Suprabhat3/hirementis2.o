@@ -143,7 +143,7 @@ export async function loadTaskView(userId: string, itemId: string, taskId: strin
   };
 }
 
-const quizFeedbackSchema = z.object({
+export const quizFeedbackSchema = z.object({
   questions: z.array(z.object({
     questionId: z.string(),
     prompt: z.string(),
