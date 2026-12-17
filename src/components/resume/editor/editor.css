@@ -1,0 +1,199 @@
+/*
+ * Resume editor (docs/RESUME_BUILDER_PLAN.md § 4.2). Plain CSS with an hm-
+ * prefix because CSS Modules are off. Only what Tailwind utilities can't say
+ * well: the popover menus, the side panel that turns into a sheet on phones,
+ * and the denser fields.
+ */
+
+/* The editor's fields are a step smaller than onboarding's 56px wells: the
+   form holds a lot, and 44px still meets the touch target. */
+.hm-resume-field {
+  border-radius: 12px;
+}
+
+/* A blank still to fill in ("[how many users?]"): a copper edge, with the
+   words under the field saying why (colour never works alone). */
+.hm-resume-field[data-blank] {
+  border-color: var(--copper);
+}
+
+/* ---------- Template and design menus (popovers) ---------- */
+
+.hm-resume-menu {
+  width: min(340px, calc(100vw - 32px));
+  max-height: min(560px, calc(100dvh - 32px));
+  overflow: auto;
+  margin: 0;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-paper);
+  background: var(--paper);
+  box-shadow: var(--paper-shadow);
+  color: var(--ink);
+}
+
+@supports (position-area: block-end) {
+  .hm-resume-menu {
+    inset: auto;
+    margin-block-start: 8px;
+    position-area: block-end span-inline-end;
+    position-try-fallbacks: flip-inline, flip-block, flip-block flip-inline;
+  }
+}
+
+/* No anchor positioning: a sheet along the bottom edge instead of the
+   popover default (centred in the viewport, away from its button). */
+@supports not (position-area: block-end) {
+  .hm-resume-menu {
+    position: fixed;
+    inset: auto 16px 16px 16px;
+    width: auto;
+    margin: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hm-resume-menu {
+    opacity: 0;
+    translate: 0 -4px;
+    transition: opacity 0.15s ease-out, translate 0.15s ease-out, display 0.15s, overlay 0.15s;
+    transition-behavior: allow-discrete;
+  }
+
+  .hm-resume-menu:popover-open {
+    opacity: 1;
+    translate: 0 0;
+
+    @starting-style {
+      opacity: 0;
+      translate: 0 -4px;
+    }
+  }
+}
+
+/* While a menu is open its button stays pressed in. */
+.hm-resume-menu-trigger:has(+ .hm-resume-menu:popover-open) {
+  box-shadow: var(--clay-press);
+  translate: none;
+}
+
+/* Segmented controls: a pressed track, the chosen option a raised pill (DESIGN.md › Inputs). */
+.hm-segmented {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--sunken);
+  box-shadow: inset 3px 3px 6px rgb(74 104 90 / 0.16), inset -3px -3px 6px rgb(255 255 255 / 0.8);
+}
+
+.hm-segmented label {
+  display: flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 12px;
+  border-radius: 999px;
+  color: var(--ink-2);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 150ms ease-out, background-color 150ms ease-out, box-shadow 150ms ease-out;
+}
+
+.hm-segmented label:hover {
+  color: var(--ink);
+}
+
+.hm-segmented label:has(input:checked) {
+  background: var(--raised);
+  color: var(--ink);
+  box-shadow: 3px 3px 6px rgb(74 104 90 / 0.18), -3px -3px 6px rgb(255 255 255 / 0.9);
+}
+
+.hm-segmented label:has(input:focus-visible) {
+  outline: 3px solid var(--pine);
+  outline-offset: 2px;
+}
+
+/* ---------- Side panel: beside the form from 980px, a full sheet on phones ---------- */
+
+/* The panel itself (PanelShell) is the paper sheet and scrolls inside; this
+   container only places it and gives it a height to scroll within. */
+.hm-resume-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.hm-resume-panel > * {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+@media (min-width: 980px) {
+  .hm-resume-panel {
+    position: sticky;
+    top: 16px;
+    max-height: calc(100dvh - 32px);
+  }
+}
+
+@media (max-width: 979.98px) {
+  .hm-resume-panel {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    /* A dimmed strip of the page shows above the sheet, so it reads as on top. */
+    padding-top: 16px;
+    background: rgb(17 36 29 / 0.32);
+  }
+
+  .hm-resume-panel > * {
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hm-resume-panel {
+    animation: hm-panel-in 200ms var(--ease-out);
+  }
+}
+
+@keyframes hm-panel-in {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+
+/* The preview's desk: a pressed tray the white page lies in. */
+.hm-resume-desk {
+  border-radius: var(--radius-card);
+  background: var(--sunken);
+  box-shadow: var(--clay-press);
+}
+
+@media (min-width: 980px) {
+  .hm-resume-desk {
+    position: sticky;
+    top: 16px;
+    max-height: calc(100dvh - 32px);
+    overflow: auto;
+  }
+}
+
+@media (forced-colors: active) {
+  .hm-resume-menu,
+  .hm-resume-desk {
+    border: 1px solid CanvasText;
+  }
+
+  .hm-segmented label:has(input:checked) {
+    outline: 2px solid Highlight;
+  }
+}

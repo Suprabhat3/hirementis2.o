@@ -54,4 +54,10 @@ export const DAILY_LIMITS = {
   reportRetries: 3,
   /** Reading a pasted job description. */
   jobParses: 6,
+  /** resume.write and resume.improve together, across all resumes (docs/RESUME_BUILDER_PLAN.md § 6). */
+  resumeWrites: 40,
+  /** resume.tailor. Each one makes a new resume. */
+  resumeTailors: 3,
+  /** resume.ats: the AI review of the writing in an ATS check. */
+  atsChecks: 10,
 } as const;

@@ -18,6 +18,11 @@ export const AI_FEATURES = {
   "interview.plan": { model: "gpt-6-luna" },
   "interview.feedback": { model: "gpt-6-luna" },
   "jd.parse": { model: "gpt-6-luna" },
+  "resume.write": { model: "gpt-6-luna" },
+  "resume.improve": { model: "gpt-6-luna" },
+  "resume.tailor": { model: "gpt-6-luna" },
+  "resume.ats": { model: "gpt-6-luna" },
+  "resume.ats.public": { model: "gpt-6-luna" },
 } as const satisfies Record<string, { model: string }>;
 
 export type AiFeature = keyof typeof AI_FEATURES;

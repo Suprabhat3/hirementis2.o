@@ -44,7 +44,11 @@ export type SkillCoverage = JobSkill & {
   status: "ready" | "building" | "gap" | "unknown";
 };
 
-/** Lower-case words without punctuation, so "Node.js" and "NodeJS" meet. */
+/** Lower-case words without punctuation, so "Node.js" and "NodeJS" meet. Also used by the resume builder's keyword checks. */
+export function normaliseSkillName(name: string) {
+  return normalise(name);
+}
+
 function normalise(name: string) {
   return name.toLowerCase().replace(/\.js\b/g, "js").replace(/[^a-z0-9+#]+/g, " ").trim();
 }

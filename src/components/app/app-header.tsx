@@ -4,6 +4,8 @@ import { Suspense } from "react";
 import { AccountMenu } from "@/components/account/account-menu";
 import { Logo } from "@/components/brand/logo";
 import { LevelPill, StreakPill } from "@/components/gamification/pills";
+import { ResumeMenu } from "@/components/resume/resume-menu";
+import { getDatabase } from "@/lib/db";
 import { readSession } from "@/modules/auth/session";
 import { loadStats } from "@/modules/gamification/queries";
 import { ONBOARDING_COMPLETE } from "@/modules/onboarding/steps";
@@ -12,8 +14,8 @@ import { AppNav } from "./app-nav";
 import { TimezoneSync } from "./timezone-sync";
 
 /**
- * The signed-in app's header: logo, the section nav, streak and level (once
- * there's any XP), and the account menu. Also saves the browser's timezone for
+ * The signed-in app's header: logo, the section nav, the Resume menu, streak
+ * and level (once there's any XP), and the account menu. Also saves the browser's timezone for
  * streak days. Below 980px the nav drops to its own row under the logo.
  */
 export function AppHeader() {
@@ -36,10 +38,17 @@ async function HeaderAccount() {
   const session = await readSession(new Headers(await headers()));
   if (!session) return null;
   const onboarded = session.user.onboardingStep >= ONBOARDING_COMPLETE;
-  const stats = onboarded ? await loadStats(session.user.id) : null;
+  const [stats, latestResume] = onboarded
+    ? await Promise.all([
+        loadStats(session.user.id),
+        getDatabase().resume.findFirst({ where: { userId: session.user.id }, orderBy: { updatedAt: "desc" }, select: { id: true, title: true } }),
+      ])
+    : [null, null];
   return (
     <div className="flex items-center gap-3">
       <TimezoneSync serverTimezone={session.user.timezone} />
+      {/* The resume builder's quick actions (docs/RESUME_BUILDER_PLAN.md § 14.1); in the top row at every width. */}
+      {onboarded ? <ResumeMenu latest={latestResume} /> : null}
       {stats && (stats.totalXp || stats.streak) ? (
         // Earned status, not a control: the dashboard link lives in the nav.
         <p className="flex items-center gap-2">

@@ -1,0 +1,53 @@
+/*
+ * The New resume dialog: a paper sheet over a dimmed page, wider than the
+ * "Leave without saving?" dialog because it shows the three templates.
+ * Plain CSS with an hm- prefix because CSS Modules are off.
+ */
+.hm-new-resume {
+  width: min(720px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--paper);
+  box-shadow: var(--paper-shadow);
+  color: var(--ink);
+}
+
+.hm-new-resume[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.hm-new-resume > form {
+  min-height: 0;
+  max-height: calc(100dvh - 34px);
+}
+
+.hm-new-resume:modal {
+  overscroll-behavior: contain;
+}
+
+.hm-new-resume::backdrop {
+  background: rgb(17 36 29 / 0.32);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hm-new-resume[open] {
+    animation: hm-new-resume-in 200ms var(--ease-out);
+  }
+}
+
+@keyframes hm-new-resume-in {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+
+@media (forced-colors: active) {
+  .hm-new-resume {
+    border-color: CanvasText;
+  }
+}

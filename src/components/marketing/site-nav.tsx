@@ -15,7 +15,7 @@ import { ONBOARDING_COMPLETE } from "@/modules/onboarding/steps";
  * Floating raised pill nav (DESIGN.md › Navigation › Marketing).
  * The bar is the one piece of clay: everything inside it is flat (no clay on
  * clay), and the hero owns the one pine button.
- * Signed out: Sign in and Start free. Signed in: the app's sections, the
+ * Signed out: Free ATS check (the public checker), Sign in and Start free. Signed in: the app's sections, the
  * streak and level, a way back into the app (Dashboard, or Finish setting up)
  * and the account avatar menu.
  * Landing section links (How it works, The interview, Reports) return when
@@ -37,7 +37,7 @@ export function SiteNav() {
 
 /** Quiet text link inside the bar: Ink 2, darkens on a Ground wash. */
 const NAV_LINK =
-  "inline-flex min-h-11 items-center rounded-full px-3.5 text-ui font-semibold text-ink-2 no-underline transition-colors hover:bg-ground hover:text-ink";
+  "inline-flex min-h-11 items-center rounded-full px-2.5 text-ui font-semibold text-ink-2 no-underline sm:px-3.5 transition-colors hover:bg-ground hover:text-ink";
 
 /** The bar's call to action: flat Mint Wash with Pine Ink, a shade deeper on hover. */
 const NAV_CTA =
@@ -54,7 +54,11 @@ async function NavActions() {
   if (!session) {
     return (
       <>
-        <nav aria-label="Account" className="ml-auto">
+        <nav aria-label="Main" className="ml-auto flex items-center">
+          <Link href="/ats-checker" className={NAV_LINK}>
+            <span className="sm:hidden">ATS check</span>
+            <span className="hidden sm:inline">Free ATS check</span>
+          </Link>
           <Link href="/sign-in" className={NAV_LINK}>
             Sign in
           </Link>

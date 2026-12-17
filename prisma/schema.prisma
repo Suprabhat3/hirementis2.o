@@ -263,6 +263,8 @@ model Profile {
   skillNames      String[]        @default([])
   // The role typed on the landing page or in onboarding. Prefills a new Goal.
   targetRoleText  String?
+  // Read by the resume builder's "Update from profile" (docs/RESUME_BUILDER_PLAN.md § 4.6).
+  updatedAt       DateTime        @default(now()) @updatedAt
   experiences     Experience[]
   educations      Education[]
   projects        Project[]
@@ -380,6 +382,7 @@ model JobDescription {
   user       User               @relation(fields: [userId], references: [id], onDelete: Cascade)
   goals      Goal[]
   interviews InterviewSession[]
+  resumes    Resume[]
 
   @@unique([id, userId])
   @@index([userId, createdAt])
@@ -535,25 +538,25 @@ model RoadmapItem {
 
 // Either a shared library unit (libraryUnitId) or a personal task (content).
 model Task {
-  id            String        @id @default(cuid())
-  roadmapItemId String
-  order         Int
-  type          TaskType
-  libraryUnitId String?
-  content       Json?
-  reason        String? // for tasks added by adaptation: why it was added
-  xp            Int
-  required      Boolean       @default(true)
-  status        TaskStatus    @default(TODO)
-  completedAt   DateTime?
-  adaptedFromId String?       @unique
+  id                 String            @id @default(cuid())
+  roadmapItemId      String
+  order              Int
+  type               TaskType
+  libraryUnitId      String?
+  content            Json?
+  reason             String? // for tasks added by adaptation: why it was added
+  xp                 Int
+  required           Boolean           @default(true)
+  status             TaskStatus        @default(TODO)
+  completedAt        DateTime?
+  adaptedFromId      String?           @unique
   // Follow-ups written by an interview feedback report (docs/PHASE_8_PLAN.md § 1).
   interviewSessionId String?
-  createdAt     DateTime      @default(now())
-  attempts      TaskAttempt[]
-  roadmapItem   RoadmapItem   @relation(fields: [roadmapItemId], references: [id], onDelete: Cascade)
-  libraryUnit   LibraryUnit?  @relation(fields: [libraryUnitId], references: [id], onDelete: Restrict)
-  interviewSession InterviewSession? @relation(fields: [interviewSessionId], references: [id], onDelete: SetNull)
+  createdAt          DateTime          @default(now())
+  attempts           TaskAttempt[]
+  roadmapItem        RoadmapItem       @relation(fields: [roadmapItemId], references: [id], onDelete: Cascade)
+  libraryUnit        LibraryUnit?      @relation(fields: [libraryUnitId], references: [id], onDelete: Restrict)
+  interviewSession   InterviewSession? @relation(fields: [interviewSessionId], references: [id], onDelete: SetNull)
 
   @@unique([roadmapItemId, order])
   @@index([libraryUnitId])
@@ -670,50 +673,50 @@ model UserBadge {
 
 // ---------- Interviews ----------
 model InterviewSession {
-  id               String              @id @default(cuid())
-  userId           String
-  type             InterviewType
-  difficulty       Int
-  roadmapItemId    String?
-  goalId           String?
-  jobDescriptionId String?
-  status           InterviewStatus     @default(PLANNING)
-  plan             Json?
-  provider         String              @default("vapi")
-  providerCallId   String?             @unique
-  startedAt        DateTime?
-  endedAt          DateTime?
-  durationSec      Int?
-  durationMin      Int
-  focus            String?
-  callToken        String?             @unique
+  id                 String                @id @default(cuid())
+  userId             String
+  type               InterviewType
+  difficulty         Int
+  roadmapItemId      String?
+  goalId             String?
+  jobDescriptionId   String?
+  status             InterviewStatus       @default(PLANNING)
+  plan               Json?
+  provider           String                @default("vapi")
+  providerCallId     String?               @unique
+  startedAt          DateTime?
+  endedAt            DateTime?
+  durationSec        Int?
+  durationMin        Int
+  focus              String?
+  callToken          String?               @unique
   callTokenExpiresAt DateTime?
-  connectAttempts  Int                 @default(0)
-  questionIndex    Int                 @default(0)
-  endedReason      String?
-  connectedSec     Int?
-  failureReason    String?
-  audioFileId      String? // provider recording copied to ImageKit
-  videoFileId      String? // unused: candidate camera is local-only
-  costCents        Int?
-  rawEndReport     Json?
-  turns            InterviewTurn[]
-  artifacts        InterviewArtifact[]
-  toolResults      InterviewToolResult[]
-  report           FeedbackReport?
-  followUpTasks    Task[]
-  createdAt        DateTime            @default(now())
-  user             User                @relation(fields: [userId], references: [id], onDelete: Cascade)
-  roadmapItem      RoadmapItem?        @relation(fields: [roadmapItemId], references: [id], onDelete: SetNull)
-  goal             Goal?               @relation(fields: [goalId], references: [id], onDelete: SetNull)
-  jobDescription   JobDescription?     @relation(fields: [jobDescriptionId], references: [id], onDelete: SetNull)
+  connectAttempts    Int                   @default(0)
+  questionIndex      Int                   @default(0)
+  endedReason        String?
+  connectedSec       Int?
+  failureReason      String?
+  audioFileId        String? // provider recording copied to ImageKit
+  videoFileId        String? // unused: candidate camera is local-only
+  costCents          Int?
+  rawEndReport       Json?
+  turns              InterviewTurn[]
+  artifacts          InterviewArtifact[]
+  toolResults        InterviewToolResult[]
+  report             FeedbackReport?
+  followUpTasks      Task[]
+  createdAt          DateTime              @default(now())
+  user               User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  roadmapItem        RoadmapItem?          @relation(fields: [roadmapItemId], references: [id], onDelete: SetNull)
+  goal               Goal?                 @relation(fields: [goalId], references: [id], onDelete: SetNull)
+  jobDescription     JobDescription?       @relation(fields: [jobDescriptionId], references: [id], onDelete: SetNull)
 
+  @@unique([userId], map: "InterviewSession_one_open_per_user", where: raw("status = ANY (ARRAY['PLANNING'::\"InterviewStatus\", 'READY'::\"InterviewStatus\", 'IN_PROGRESS'::\"InterviewStatus\"])"))
   @@index([userId, createdAt])
   @@index([roadmapItemId])
   @@index([goalId])
   @@index([jobDescriptionId])
   @@index([status, createdAt])
-  @@unique([userId], map: "InterviewSession_one_open_per_user", where: raw("status = ANY (ARRAY['PLANNING'::\"InterviewStatus\", 'READY'::\"InterviewStatus\", 'IN_PROGRESS'::\"InterviewStatus\"])"))
 }
 
 model InterviewToolResult {
@@ -794,22 +797,61 @@ model FeedbackItem {
 }
 
 // ---------- Resume (builder comes after the MVP) ----------
+// A resume the user builds (docs/RESUME_BUILDER_PLAN.md § 2). A separate copy of
+// the profile: edits stay here, and "Update from profile" offers what changed
+// after profileSyncedAt. PDFs are rendered on download and never stored.
 model Resume {
-  id          String   @id @default(cuid())
-  userId      String
-  title       String
-  templateKey String
-  goalId      String?
-  content     Json // structured resume
-  pdfFileId   String? // ImageKit
-  atsScore    Float?
-  version     Int      @default(1)
-  updatedAt   DateTime @updatedAt
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  goal        Goal?    @relation(fields: [goalId], references: [id], onDelete: SetNull)
+  id               String          @id @default(cuid())
+  userId           String
+  title            String
+  templateKey      String // classic | modern | compact
+  design           Json // ResumeDesign (src/modules/resumes/content.ts)
+  content          Json // ResumeContent, schema version inside
+  goalId           String?
+  jobDescriptionId String? // set on tailored resumes
+  tailoredFromId   String? // the resume it was tailored from
+  profileSyncedAt  DateTime
+  ats              Json? // last AtsReport, with the hash of what it checked
+  atsScore         Int? // 0-100, for the list page
+  createdAt        DateTime        @default(now())
+  // Also the optimistic-concurrency token for autosave.
+  updatedAt        DateTime        @updatedAt
+  user             User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  goal             Goal?           @relation(fields: [goalId], references: [id], onDelete: SetNull)
+  jobDescription   JobDescription? @relation(fields: [jobDescriptionId], references: [id], onDelete: SetNull)
+  tailoredFrom     Resume?         @relation("ResumeTailoring", fields: [tailoredFromId], references: [id], onDelete: SetNull)
+  tailoredCopies   Resume[]        @relation("ResumeTailoring")
+  versions         ResumeVersion[]
 
   @@index([userId, updatedAt])
   @@index([goalId])
+  @@index([jobDescriptionId])
+  @@index([tailoredFromId])
+}
+
+enum ResumeVersionReason {
+  CREATED // the first version: from the profile, a copy or tailoring
+  MANUAL // "Save version", with the user's label
+  BEFORE_AI // just before reviewed AI changes were kept
+  BEFORE_RESTORE
+  BEFORE_PROFILE_UPDATE
+  EXPORTED // the content as downloaded, when it changed since the last version
+}
+
+// A saved state of a resume. Every MANUAL version is kept, plus the latest 30 others.
+model ResumeVersion {
+  id          String              @id @default(cuid())
+  resumeId    String
+  number      Int
+  reason      ResumeVersionReason
+  label       String?
+  templateKey String
+  design      Json
+  content     Json
+  createdAt   DateTime            @default(now())
+  resume      Resume              @relation(fields: [resumeId], references: [id], onDelete: Cascade)
+
+  @@unique([resumeId, number])
 }
 
 // ---------- Platform ----------

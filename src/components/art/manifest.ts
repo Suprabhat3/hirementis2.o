@@ -8,7 +8,7 @@
  * Width and height are the 1× display size.
  */
 export type ArtDefinition = {
-  folder: "entry" | "onboarding" | "states" | "report";
+  folder: "entry" | "onboarding" | "states" | "report" | "resume";
   motion: "still" | "loop" | "once";
   width: number;
   height: number;
@@ -47,6 +47,10 @@ export const ART = {
   "item-locked": { folder: "states", motion: "still", width: 160, height: 120, ready: true, standIn: "faded" },
   "roadmap-planning": { folder: "states", motion: "loop", width: 280, height: 200, ready: true, standIn: "wave" },
   "dashboard-next-step": { folder: "states", motion: "still", width: 160, height: 120, ready: true, standIn: "stones" },
+  // docs/assets/resume.md (resume builder).
+  "resume-empty": { folder: "resume", motion: "still", width: 200, height: 200, ready: true, standIn: "stones" },
+  "resume-tailor": { folder: "resume", motion: "loop", width: 280, height: 200, ready: true, standIn: "wave" },
+  "resume-ats": { folder: "resume", motion: "still", width: 160, height: 120, ready: true, standIn: "settled" },
 } as const satisfies Record<string, ArtDefinition>;
 
 export type ArtName = keyof typeof ART;

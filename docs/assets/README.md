@@ -9,6 +9,7 @@ Instructions for the agent or designer who makes HireMentis images and animation
 | [interviewer.md](interviewer.md) | Requested 2026-12-05 (Phase 7 interview room) |
 | [report.md](report.md) | Requested 2026-12-07 (Phase 8 feedback report) |
 | [app-states.md](app-states.md) | Delivered 2026-12-09 (dashboard, roadmap, error pages) |
+| [resume.md](resume.md) | Delivered 2026-12-17 (resume builder) |
 
 ## The look: Sage Clay
 

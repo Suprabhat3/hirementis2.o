@@ -668,7 +668,7 @@ JD input and parsing, JD goals, roadmaps that reuse completed library modules, J
 
 ### Phase 10 — After the MVP
 - **Subscriptions and payments:** paid plans with higher limits, an upgrade path when credits run out, a pricing page, and billing that follows the rolling window.
-- **Resume builder:** generated from the profile, with templates, an editor, AI rewrite / tailor / ATS check, versions and PDF export. Platform achievements can be added.
+- **Resume builder:** generated from the profile, with templates, an editor, AI rewrite / tailor / ATS check, versions and PDF export. Platform achievements can be added. Build plan and decisions: [RESUME_BUILDER_PLAN.md](RESUME_BUILDER_PLAN.md). **Built 2026-12-17** (`/resumes`, `src/modules/resumes/`); check with `pnpm resume:smoke`. No per-day PDF download limit: downloads are rendered and never stored, so there was nothing to count them by.
 - **Admin:** users, AI cost per user and feature, interview failures, library review (flags, edits, merging duplicates, retiring content).
 - **Account settings:** change password, sign out of all sessions, data export, email preferences.
 - **Badges.**
